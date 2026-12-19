@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto"
+import { readFileSync } from "node:fs"
+import path from "node:path"
 import { JSX } from "preact/jsx-runtime"
 import { StaticResources } from "./resources"
 import { QuartzPluginData } from "../plugins/vfile"
@@ -30,11 +33,77 @@ export const SELF_HOSTED_RESOURCES: Record<string, string> = {
   "https://cdn.jsdelivr.net/npm/pixi.js@8.23.0/dist/pixi.min.js": "/static/vendor/pixi.min.js",
 }
 
-/** 精确匹配的地址直接换掉；内联脚本/样式里嵌着的地址逐条替换。 */
+const localSriCache = new Map<string, string>()
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+}
+
+/** 插件的 SRI 哈希是按 CDN 原始字节算的；换到自托管副本后必须按本地文件重算，否则浏览器拒绝加载。 */
+function localSri(localUrl: string, algorithm: string): string {
+  const key = `${algorithm} ${localUrl}`
+  const cached = localSriCache.get(key)
+  if (cached) return cached
+  const relative = localUrl.replace(/^\/static\//, "")
+  if (relative === localUrl) {
+    throw new Error(`自托管资源不在 /static/ 下，无法计算 SRI：${localUrl}`)
+  }
+  const filePath = path.join(process.cwd(), "quartz", "static", relative)
+  let body: Buffer
+  try {
+    body = readFileSync(filePath)
+  } catch (error) {
+    throw new Error(`读取自托管资源失败，无法计算 SRI：${filePath}`, { cause: error })
+  }
+  const integrity = `${algorithm}-${createHash(algorithm).update(body).digest("base64")}`
+  localSriCache.set(key, integrity)
+  return integrity
+}
+
+/** 精确匹配的地址直接换掉；内联脚本/样式里嵌着的地址逐条替换，紧邻的 SRI 哈希同步重算。 */
 export function localizeUrls(text: string): string {
   let out = text
   for (const [cdnUrl, localUrl] of Object.entries(SELF_HOSTED_RESOURCES)) {
-    if (out.includes(cdnUrl)) out = out.split(cdnUrl).join(localUrl)
+    if (!out.includes(cdnUrl)) continue
+    const escaped = escapeRegExp(cdnUrl)
+
+    // 插件脚本里的 `load(url, integrity, globalName)`：哈希紧跟在地址后面
+    const adjacentAfter = new RegExp(
+      `(["'])${escaped}\\1(\\s*[,:]\\s*)(["'])(sha(?:256|384|512))-[A-Za-z0-9+/=]+\\3`,
+      "g",
+    )
+    out = out.replace(
+      adjacentAfter,
+      (_match, openUrl, separator, openHash, algorithm) =>
+        `${openUrl}${localUrl}${openUrl}${separator}${openHash}${localSri(localUrl, algorithm)}${openHash}`,
+    )
+
+    // 反向顺序：`{ integrity, src }` 或 `"integrity": "...", "src": "..."`
+    const adjacentBefore = new RegExp(
+      `(["'])(sha(?:256|384|512))-[A-Za-z0-9+/=]+\\1(\\s*[,:]\\s*)(["'])${escaped}\\4`,
+      "g",
+    )
+    out = out.replace(
+      adjacentBefore,
+      (_match, openHash, algorithm, separator, openUrl) =>
+        `${openHash}${localSri(localUrl, algorithm)}${openHash}${separator}${openUrl}${localUrl}${openUrl}`,
+    )
+
+    out = out.split(cdnUrl).join(localUrl)
+
+    // HTML / JSX 字符串里的 <script src="..." integrity="...">
+    const tagWithLocalUrl = new RegExp(
+      `<[^>]*\\b(?:src|href)=(["'])${escapeRegExp(localUrl)}\\1[^>]*>`,
+      "g",
+    )
+    const integrityAttr = /(\bintegrity=(["']))(sha(?:256|384|512))-[A-Za-z0-9+/=]+(\2)/gi
+    out = out.replace(tagWithLocalUrl, (tag) =>
+      tag.replace(
+        integrityAttr,
+        (_match, prefix, _quote, algorithm, closingQuote) =>
+          `${prefix}${localSri(localUrl, algorithm)}${closingQuote}`,
+      ),
+    )
   }
   return out
 }

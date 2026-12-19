@@ -194,4 +194,38 @@ describe("站点骨架：构建产物", () => {
       assert.ok(files.includes(resolved), `KaTeX CSS 引用的字体不存在：${resolved}`)
     }
   })
+
+  test("自托管脚本的完整性哈希与本地副本一致，不沿用 CDN 哈希", async () => {
+    const { createHash } = await import("node:crypto")
+    const pairs: { artifact: string; file: string; hash: string }[] = []
+    const jsPair =
+      /(["'`])(\/static\/vendor\/[^"'`]+)\1\s*,\s*(["'`])(sha(?:256|384|512)-[A-Za-z0-9+/=]+)\3/g
+    const htmlPair =
+      /\bsrc=(["'])(\/static\/vendor\/[^"']+)\1[^>]*?\bintegrity=(["'])(sha(?:256|384|512)-[A-Za-z0-9+/=]+)\3/gi
+
+    for (const [artifact, text] of artifacts) {
+      for (const pattern of [jsPair, htmlPair]) {
+        pattern.lastIndex = 0
+        let match: RegExpExecArray | null
+        while ((match = pattern.exec(text)) !== null) {
+          pairs.push({ artifact, file: match[2], hash: match[4] })
+        }
+      }
+    }
+    assert.ok(pairs.length > 0, "产物里应至少有一处自托管脚本的 SRI 哈希")
+
+    for (const pair of pairs) {
+      const rel = pair.file.replace(/^\//, "")
+      assert.ok(files.includes(rel), `${pair.artifact} 指向不存在的自托管文件 ${pair.file}`)
+      const algorithm = /^(sha256|sha384|sha512)-/.exec(pair.hash)?.[1]
+      assert.ok(algorithm, `无法识别的 SRI 哈希：${pair.hash}`)
+      const body = await fs.readFile(path.join(outDir, rel))
+      const expected = `${algorithm}-${createHash(algorithm).update(body).digest("base64")}`
+      assert.equal(
+        pair.hash,
+        expected,
+        `${pair.artifact} 给 ${pair.file} 写的 SRI 哈希与本地文件不符`,
+      )
+    }
+  })
 })
