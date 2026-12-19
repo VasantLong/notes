@@ -361,6 +361,34 @@ describe("行内语法与条目展示面", () => {
     }
   })
 
+  test("未启用折叠时，标题与列表前的折叠指示器不显示", () => {
+    const css = [...artifacts.entries()]
+      .filter(([artifact]) => artifact.endsWith(".css"))
+      .map(([, text]) => text)
+      .join("\n")
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({
+      selector: match[1],
+      body: match[2],
+    }))
+
+    for (const [feature, className] of [
+      ["标题", "heading-collapse-indicator"],
+      ["列表", "list-collapse-indicator"],
+    ] as const) {
+      const rule = rules.find(
+        (candidate) =>
+          new RegExp(className, "i").test(candidate.selector) &&
+          /display\s*:\s*none/i.test(candidate.body),
+      )
+      assert.ok(rule, `样式里没有隐藏${feature}折叠指示器的规则`)
+      assert.match(
+        rule!.selector,
+        /:not\([^)]*allow-fold/i,
+        `隐藏${feature}折叠指示器的规则要留出启用折叠时的例外：${rule!.selector}`,
+      )
+    }
+  })
+
   test("属性面板只露出 description，内部字段不上页面", () => {
     const html = page("属性面板.html")
     const description = "面板只该显示这一段描述。"

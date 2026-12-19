@@ -476,6 +476,14 @@ h6 {
   }
 }
 
+// obsidian-flavored-markdown 总会发射标题/列表的折叠指示器，但只在启用
+// foldHeadings/foldLists 时才注入折叠样式与 allow-fold-* 开关类；未启用时
+// 24px 三角 SVG 会以静态行内元素顶在标题/列表前。没有开关类时一律隐藏。
+.markdown-preview-view:not(.allow-fold-headings) .heading-collapse-indicator,
+.markdown-preview-view:not(.allow-fold-lists) .list-collapse-indicator {
+  display: none;
+}
+
 // typography improvements
 h1 {
   font-size: 1.75rem;
