@@ -20,4 +20,4 @@
 
 ## 落地
 
-规格、票据与实现见 [VasantLong/notes](https://github.com/VasantLong/notes)（规格在 `.scratch/garden-site/spec.md`）。本仓只保留两站分工的术语（`CONTEXT.md`）与这两条 ADR，不再承载花园的内容或代码。
+花园的实现见 [VasantLong/notes](https://github.com/VasantLong/notes)（代码、测试、`AGENTS.md` 与私有 KB 里的运维细则）。博客仓只保留两站分工的术语（`CONTEXT.md`）与这两条 ADR 的副本，不承载花园的内容或代码。
