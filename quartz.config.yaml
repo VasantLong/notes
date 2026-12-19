@@ -1,4 +1,4 @@
-# Notes 站配置（契约见 .scratch/garden-site/spec.md 的"站点配置（契约）"表）
+# Notes 站配置（契约见 CONTEXT.md、DEGRADATIONS.md 与 docs/adr/）
 configuration:
   pageTitle: Notes
   pageTitleSuffix: ""
