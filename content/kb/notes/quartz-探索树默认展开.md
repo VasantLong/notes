@@ -5,6 +5,7 @@ description: 探索树默认折叠的根因，以及本站「默认展开」补�
 date: 2026-11-21
 tags:
   - kb
+  - notes
   - 数字花园
 ---
 

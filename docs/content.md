@@ -47,7 +47,7 @@
 
 ## 从知识库导出可公开词条
 
-私有 KB 的公开词条不走手工晋升，走白名单导出：`scripts/import-kb.ts` 把 `scripts/kb-allowlist.json` 里的词条转换成四字段条目写入 `content/kb/`，并过敏感模式闸门。完整流程、脱敏配置与退出码见 [kb-export.md](kb-export.md)。`content/kb/` 是生成物，不要手改。
+私有 KB 的公开词条不走手工晋升，走白名单导出：`scripts/import-kb.ts` 把 `scripts/kb-allowlist.json` 里的词条转换成四字段条目，按白名单的 `repo` 写入 `content/kb/<repo>/`（不保留 KB 内部分类），并过敏感模式闸门。完整流程、脱敏配置与退出码见 [kb-export.md](kb-export.md)。`content/kb/` 是生成物，不要手改。
 
 ## 命令清单
 

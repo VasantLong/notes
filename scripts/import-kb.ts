@@ -9,6 +9,8 @@
  *
  * 设计：
  * - content/kb/ 是生成物：只含白名单条目，重跑会更新变更并清掉不在白名单里的旧文件。
+ * - 白名单条目用 repo（GitHub 仓库名）分目录：content/kb/<repo>/<文件名>.md；
+ *   跨仓库的通用文档可用 to 显式指定 content/kb/ 下的相对路径。
  * - 先全量构建并过闸门，任一条失败则一条都不写（原子）。
  * - 脱敏规则（真实字面值）只放在仓库外的私密文件里，不进公开仓；本脚本只带通用模式。
  *
@@ -40,6 +42,8 @@ const DEFAULT_ALLOWLIST = "scripts/kb-allowlist.json"
 
 interface AllowlistEntry {
   path: string
+  target: string
+  repo?: string
   tags: string[]
 }
 
@@ -53,7 +57,7 @@ interface ImportOptions {
 }
 
 interface PlannedWrite {
-  rel: string
+  target: string
   text: string
   changed: boolean
 }
@@ -123,6 +127,38 @@ const normalizeEntryPath = (raw: string): string => {
   return normalized
 }
 
+const normalizeRepo = (raw: unknown, rel: string): string => {
+  if (typeof raw !== "string" || raw.trim() === "") {
+    throw new Error("白名单条目 repo 必须是非空字符串：" + rel)
+  }
+  const repo = raw.trim()
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(repo) || repo === "." || repo === "..") {
+    throw new Error("白名单 repo 只能是不含路径分隔符的仓库名：" + raw)
+  }
+  return repo
+}
+
+const normalizeTargetPath = (raw: unknown, rel: string): string => {
+  if (typeof raw !== "string" || raw.trim() === "") {
+    throw new Error("白名单条目 to 必须是非空字符串：" + rel)
+  }
+  const posix = raw.trim().split("\\").join("/")
+  if (posix.startsWith("/") || /^[A-Za-z]:/.test(posix)) {
+    throw new Error("白名单 to 不能是绝对路径：" + raw)
+  }
+  const normalized = path.posix.normalize(posix)
+  if (
+    normalized === "." ||
+    normalized === ".." ||
+    normalized.startsWith("../") ||
+    normalized.split("/").includes("..")
+  ) {
+    throw new Error("白名单 to 不能越出导出目录：" + raw)
+  }
+  if (!normalized.endsWith(".md")) throw new Error("白名单 to 必须是 .md 文件：" + raw)
+  return normalized
+}
+
 const loadAllowlist = async (file: string): Promise<AllowlistEntry[]> => {
   const raw = JSON.parse(await fs.readFile(file, "utf8")) as unknown
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
@@ -131,6 +167,7 @@ const loadAllowlist = async (file: string): Promise<AllowlistEntry[]> => {
   const entriesRaw = (raw as Record<string, unknown>).entries
   if (!Array.isArray(entriesRaw)) throw new Error("白名单缺 entries 数组")
   const seen = new Set<string>()
+  const targets = new Map<string, string>()
   const entries: AllowlistEntry[] = []
   for (const item of entriesRaw) {
     if (typeof item !== "object" || item === null || Array.isArray(item)) {
@@ -140,6 +177,22 @@ const loadAllowlist = async (file: string): Promise<AllowlistEntry[]> => {
     const rel = normalizeEntryPath(record.path as string)
     if (seen.has(rel)) throw new Error("白名单条目重复：" + rel)
     seen.add(rel)
+    if (record.repo !== undefined && record.to !== undefined) {
+      throw new Error("白名单条目 repo 与 to 只能二选一：" + rel)
+    }
+    if (record.repo === undefined && record.to === undefined) {
+      throw new Error("白名单条目必须提供 repo（按 GitHub 仓库名分目录）或 to：" + rel)
+    }
+    const repo = record.repo === undefined ? undefined : normalizeRepo(record.repo, rel)
+    const to = record.to === undefined ? undefined : normalizeTargetPath(record.to, rel)
+    const target = repo === undefined ? to : path.posix.join(repo, path.posix.basename(rel))
+    if (!target) throw new Error("白名单条目缺少导出目标：" + rel)
+    if (targets.has(target)) {
+      throw new Error(
+        "白名单导出路径冲突：" + target + "（" + targets.get(target) + " 与 " + rel + "）",
+      )
+    }
+    targets.set(target, rel)
     const tagsRaw = record.tags === undefined ? [] : record.tags
     if (
       !Array.isArray(tagsRaw) ||
@@ -147,7 +200,12 @@ const loadAllowlist = async (file: string): Promise<AllowlistEntry[]> => {
     ) {
       throw new Error("条目 tags 必须是非空字符串数组：" + rel)
     }
-    entries.push({ path: rel, tags: (tagsRaw as string[]).map((tag) => tag.trim()) })
+    entries.push({
+      path: rel,
+      target,
+      repo,
+      tags: (tagsRaw as string[]).map((tag) => tag.trim()),
+    })
   }
   return entries
 }
@@ -179,7 +237,12 @@ const titleFromBody = (body: string, rel: string): string => {
   return path.basename(rel, ".md").replace(/^\d+/, "").trim()
 }
 
-const buildEntryText = async (rel: string, raw: string, tags: string[]): Promise<string> => {
+const buildEntryText = async (
+  rel: string,
+  raw: string,
+  tags: string[],
+  repo?: string,
+): Promise<string> => {
   if (!/^---\r?\n/.test(raw)) throw new Error(rel + ": 缺 frontmatter（需要 summary / as_of）")
   const parsed = matter(raw)
   const data = parsed.data as Record<string, unknown>
@@ -201,7 +264,9 @@ const buildEntryText = async (rel: string, raw: string, tags: string[]): Promise
   const body = parsed.content.replace(/^\n+/, "")
   const title = titleFromBody(body, rel)
   const date = normalizeDate(data.as_of, rel)
-  const allTags = Array.from(new Set([DEFAULT_TAG, ...tags])).filter((tag) => tag !== "")
+  const allTags = Array.from(new Set([DEFAULT_TAG, ...(repo ? [repo] : []), ...tags])).filter(
+    (tag) => tag !== "",
+  )
 
   const frontmatter = {
     publish: true,
@@ -302,7 +367,7 @@ export async function main(argv: string[]): Promise<number> {
     ]
     let text: string
     try {
-      text = await buildEntryText(rel, applyRedactions(raw, rules), entry.tags)
+      text = await buildEntryText(rel, applyRedactions(raw, rules), entry.tags, entry.repo)
     } catch (error) {
       errors.push((error as Error).message)
       continue
@@ -316,9 +381,9 @@ export async function main(argv: string[]): Promise<number> {
       continue
     }
 
-    const target = path.join(parsed.to, rel)
+    const target = path.join(parsed.to, entry.target)
     const existing = await readIfExists(target)
-    planned.push({ rel, text, changed: existing !== text })
+    planned.push({ target: entry.target, text, changed: existing !== text })
   }
 
   if (errors.length > 0) {
@@ -327,16 +392,16 @@ export async function main(argv: string[]): Promise<number> {
     return 3
   }
 
-  const allowedPaths = new Set(planned.map((item) => item.rel))
+  const allowedPaths = new Set(planned.map((item) => item.target))
   const existingFiles = await listMarkdown(parsed.to)
   const stale = existingFiles.filter((rel) => !allowedPaths.has(rel))
 
   const changed = planned.filter((item) => item.changed)
   const unchanged = planned.filter((item) => !item.changed)
-  for (const item of unchanged) process.stdout.write("keep " + item.rel + "\n")
+  for (const item of unchanged) process.stdout.write("keep " + item.target + "\n")
   for (const item of changed) {
     process.stdout.write(
-      (parsed.dryRun || parsed.check ? "plan write " : "write ") + item.rel + "\n",
+      (parsed.dryRun || parsed.check ? "plan write " : "write ") + item.target + "\n",
     )
   }
   for (const rel of stale) {
@@ -357,7 +422,7 @@ export async function main(argv: string[]): Promise<number> {
   if (parsed.dryRun) return 0
 
   for (const item of changed) {
-    const target = path.join(parsed.to, item.rel)
+    const target = path.join(parsed.to, item.target)
     await fs.mkdir(path.dirname(target), { recursive: true })
     await fs.writeFile(target, item.text)
   }

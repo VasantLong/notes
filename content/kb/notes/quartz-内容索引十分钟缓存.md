@@ -5,6 +5,7 @@ description: contentIndex.json 缓存十分钟，部署后导航可能还是旧�
 date: 2026-11-21
 tags:
   - kb
+  - notes
   - 数字花园
 ---
 

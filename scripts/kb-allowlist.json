@@ -2,18 +2,22 @@
   "entries": [
     {
       "path": "personal/数字花园/obsidian笔记晋升条目契约.md",
+      "repo": "notes",
       "tags": ["数字花园"]
     },
     {
       "path": "personal/数字花园/quartz-关系图谱局部与全局.md",
+      "repo": "notes",
       "tags": ["数字花园"]
     },
     {
       "path": "personal/数字花园/quartz-内容索引十分钟缓存.md",
+      "repo": "notes",
       "tags": ["数字花园"]
     },
     {
       "path": "personal/数字花园/quartz-探索树默认展开.md",
+      "repo": "notes",
       "tags": ["数字花园"]
     }
   ]

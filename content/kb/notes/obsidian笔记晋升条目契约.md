@@ -5,6 +5,7 @@ description: 把 Obsidian 笔记晋升成条目的四字段与实操坑
 date: 2026-11-21
 tags:
   - kb
+  - notes
   - 数字花园
 ---
 

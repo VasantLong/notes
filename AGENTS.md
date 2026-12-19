@@ -37,7 +37,7 @@ npx quartz build --serve  # 本地预览 :8080
 12. **页脚只有一处**：`SiteFooter.tsx` 在 frame 里渲染；`@quartz-community/footer` 已从配置摘掉，别再加回来（会重复渲染）。frame 里必须 `const Footer = SiteFooter()` 先实例化，直接把构造函数当组件写会静默不渲染。
 13. **站名与标签**：`pageTitle`、页面标题、博客导航一律大写 `Notes`，标签名与域名小写 `notes`；「花园」只作比喻（digital garden 的形态说明），不作站名、菜单名或标签名——比喻出处写在首页与 `content/这座花园是什么.md`。
 14. **`static/contentIndex.json` 有 10 分钟缓存**：部署后导航（探索/图谱/搜索）可能仍是旧的，先硬刷新再判断是不是构建问题。
-15. **`content/kb/` 是私有 KB 的白名单导出快照（生成物）**：只通过 `scripts/import-kb.ts` 更新，不手改 `content/kb/` 下的文件；白名单在 `scripts/kb-allowlist.json`，私密脱敏配置不进公开仓。流程、脱敏规则与退出码见 `docs/kb-export.md`。
+15. **`content/kb/` 是私有 KB 的白名单导出快照（生成物）**：只通过 `scripts/import-kb.ts` 更新，不手改 `content/kb/` 下的文件；白名单在 `scripts/kb-allowlist.json`，按 `repo` 导出到 `content/kb/<repo>/`，私密脱敏配置不进公开仓。notes 可作为公开仓库的外置文档；公开 GitHub URL 可直接用，本机绝对路径要归一化。流程、脱敏规则与退出码见 `docs/kb-export.md`。
 
 ## 提交
 

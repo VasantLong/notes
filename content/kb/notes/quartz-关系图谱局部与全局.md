@@ -5,6 +5,7 @@ description: 侧栏图谱是局部邻居视图，全站图谱要点右上角按�
 date: 2026-11-21
 tags:
   - kb
+  - notes
   - 数字花园
 ---
 
