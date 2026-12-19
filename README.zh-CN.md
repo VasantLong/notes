@@ -1,25 +1,26 @@
-# notes — 数字花园
+# Notes — 数字花园
 
 [English](README.md) · **中文**
 
-用 [Quartz 5](https://quartz.jzhao.xyz) 搭的个人数字花园，发布在 <https://notes.vasantlong.de5.net>（GitHub Pages，Actions 构建）。
+**Notes** 是个人数字花园，也用来放长期有效的技术笔记，以及我公开 GitHub 仓库的外置文档。站点用 [Quartz 5](https://quartz.jzhao.xyz) 搭建，发布在 <https://notes.vasantlong.de5.net>（GitHub Pages，Actions 构建）。
 
-这不是博客，没有时间流。每一页都是一个**条目**：一个可以独立提问的概念。草稿留在 Obsidian 里，只有定稿的笔记才晋升进 `content/`；没标 `publish: true` 的笔记在站点上不存在，而不是被隐藏。
+这不是博客，没有时间流。每一页都是一个**条目**：一个可以独立提问的概念或判据。草稿留在 Obsidian 里，只有定稿的笔记才晋升进 `content/`；没标 `publish: true` 的笔记在站点上不存在，而不是被隐藏。
 
 ## 怎么读
 
 - 左侧「探索」就是目录：目录默认展开，条目按文件夹排。
 - `Cmd/Ctrl+K` 搜索；中文只能从词首命中，这是已知限制。
-- 每个条目都挂标签，`/tags/` 按标签汇总。
+- 条目按标签归类，`/tags/` 汇总全部标签。
 - 右侧「关系图谱」画当前条目的两层邻居，点图谱右上角图标看全站。
 
 ## 怎么写
 
-在 Obsidian 里写，然后「晋升」：复制进 `content/`，补上 `publish: true`、`title`、`description`（≤80 字）、`date`。机械字段交给 `scripts/promote.ts`；缺项时 `npm run check:entries` 非 0 退出。
+在 Obsidian 里写，然后用 `scripts/promote.ts` 晋升：它会把笔记复制进 `content/`，并写入必需的前置字段（`publish: true`、`title`、`description`、`date`）。`description` 通过描述映射表传入；缺项时 `npm run check:entries` 非 0 退出。
 
 ## 参与
 
-勘误与提问：<https://github.com/VasantLong/notes/issues>。
+外部勘误与提问：<https://github.com/VasantLong/notes/issues>。
+agent 的规格与工单留在本地 `.scratch/`，不提交；见 [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md)。请遵守[行为准则](CODE_OF_CONDUCT.md)。
 如果你是在本仓工作的 agent，先读 [AGENTS.md](AGENTS.md)。
 
 ## 文档
