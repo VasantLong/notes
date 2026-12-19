@@ -2,7 +2,7 @@
 publish: true
 title: 内容索引的十分钟缓存：部署后导航落后
 description: contentIndex.json 缓存十分钟，部署后导航可能还是旧的
-date: 2026-11-21
+date: 2026-12-19
 tags:
   - kb
   - notes
@@ -30,9 +30,9 @@ curl -s https://notes.vasantlong.de5.net/static/contentIndex.json \
 
 `max-age` 意味着浏览器连条件请求都不发，刷多少次都命中同一份缓存；只有**硬刷新**（绕过缓存重新请求）或过期才换。SPA 内部导航更糟：`fetchData` 是模块级 promise，一次加载后整段会话都复用同一份内存数据，只有整页刷新才会重新取。
 
-## 何时重看
+## 复核结论（2026-12-19）
 
-如果将来给 `contentIndex.json` 加上构建期 hash 查询串（如 `?v=<buildHash>`），这条降级就可以删。当前 `renderPage` 里是裸 `fetch("./static/contentIndex.json")`，没有 cache-busting。
+条件未触发，降级仍在：`quartz/components/renderPage.tsx:99` 仍是裸 `fetch("${contentIndexPath}")`，没有构建期 hash 查询串；线上 `static/contentIndex.json` 响应头仍是 `cache-control: max-age=600`。将来若给它加上构建期 hash 查询串（如 `?v=<buildHash>`），这条降级就可以删。
 
 ## 相关
 
