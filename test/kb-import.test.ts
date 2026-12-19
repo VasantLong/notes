@@ -276,4 +276,61 @@ describe("KB 导出脚本：白名单快照进花园库", () => {
     assert.match(collision.out, /冲突/)
     assert.equal(await exists(dest, "demo/同名.md"), false, "配置错误时不该写任何文件")
   })
+
+  test("公开 GitHub 仓路径自动转 GitHub URL；被忽略或未跟踪路径失败", async () => {
+    await reset()
+    const publicRepo = path.join(root, "public-notes")
+    await put(publicRepo, ".gitignore", "ignored/\n*.tmp\n")
+    await put(publicRepo, "scripts/promote.ts", "export {}\n")
+    await put(publicRepo, "docs/指南.md", "# 指南\n")
+    await put(publicRepo, "ignored/secret.ts", "export {}\n")
+    await put(publicRepo, "untracked.ts", "export {}\n")
+    await exec("git", ["init", "-q"], { cwd: publicRepo })
+    await exec("git", ["add", ".gitignore", "scripts/promote.ts", "docs/指南.md"], {
+      cwd: publicRepo,
+    })
+
+    const body = [
+      "文件 `" + publicRepo + "/scripts/promote.ts`。",
+      "目录 `" + publicRepo + "/docs/`。",
+      "仓库 `" + publicRepo + "`。",
+      "",
+    ].join("\n")
+    await put(kb, "主题/路径.md", source("路径归一化", "2026-12-19", "路径", body))
+    await writeAllowlist([{ path: "主题/路径.md", repo: "notes" }])
+    await fs.writeFile(
+      redactions,
+      JSON.stringify({
+        githubRepos: [
+          { root: publicRepo, url: "https://github.com/VasantLong/notes.git", ref: "main" },
+        ],
+      }),
+    )
+
+    const ok = await runImport(["--kb", kb, "--to", dest, "--redactions", redactions])
+    assert.equal(ok.code, 0, ok.out)
+    const text = await read(dest, "notes/路径.md")
+    assert.match(text, /https:\/\/github\.com\/VasantLong\/notes\/blob\/main\/scripts\/promote\.ts/)
+    assert.match(text, /https:\/\/github\.com\/VasantLong\/notes\/tree\/main\/docs/)
+    assert.ok(text.includes("仓库 `https://github.com/VasantLong/notes`"), text)
+    assert.equal(text.includes(publicRepo), false, "不应保留本机路径")
+
+    await put(
+      kb,
+      "主题/路径.md",
+      source("路径归一化", "2026-12-19", "路径", "忽略 `" + publicRepo + "/ignored/secret.ts`。\n"),
+    )
+    const ignored = await runImport(["--kb", kb, "--to", dest, "--redactions", redactions])
+    assert.equal(ignored.code, 3, ignored.out)
+    assert.match(ignored.out, /gitignore|忽略/)
+
+    await put(
+      kb,
+      "主题/路径.md",
+      source("路径归一化", "2026-12-19", "路径", "未跟踪 `" + publicRepo + "/untracked.ts`。\n"),
+    )
+    const untracked = await runImport(["--kb", kb, "--to", dest, "--redactions", redactions])
+    assert.equal(untracked.code, 3, untracked.out)
+    assert.match(untracked.out, /跟踪/)
+  })
 })

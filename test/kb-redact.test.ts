@@ -26,6 +26,12 @@ describe("KB 脱敏校验器（纯函数）", () => {
     }
   })
 
+  test("未归一化的本机 GitHub 仓库路径命中闸门", () => {
+    assert.deepEqual(rules("脚本 ~/projects/github/notes/scripts/promote.ts"), [
+      "local-github-path",
+    ])
+  })
+
   test("tailnet 域名、家庭路径、邮箱、密钥命中", () => {
     assert.deepEqual(rules("主机 node-abcd1234.ts.net"), ["tailnet-host"])
     assert.deepEqual(rules("路径 /home/alice/notes"), ["home-path"])
@@ -65,9 +71,55 @@ describe("KB 脱敏校验器（纯函数）", () => {
   })
 
   test("validateRedactionConfig 校验配置形状", () => {
-    assert.deepEqual(validateRedactionConfig({}), { replacements: {}, entries: {}, forbid: [] })
+    assert.deepEqual(validateRedactionConfig({}), {
+      replacements: {},
+      entries: {},
+      forbid: [],
+      githubRepos: [],
+    })
     assert.throws(() => validateRedactionConfig({ replacements: { "": "x" } }))
     assert.throws(() => validateRedactionConfig({ forbid: [""] }))
     assert.throws(() => validateRedactionConfig({ entries: { "a.md": { x: 1 } } }))
+  })
+
+  test("validateRedactionConfig 校验 githubRepos 映射", () => {
+    const config = validateRedactionConfig({
+      githubRepos: [
+        {
+          root: "~/projects/github/notes/",
+          url: "https://github.com/VasantLong/notes.git",
+          ref: "main",
+        },
+      ],
+    })
+    assert.deepEqual(config.githubRepos, [
+      { root: "~/projects/github/notes", url: "https://github.com/VasantLong/notes", ref: "main" },
+    ])
+    assert.equal(
+      validateRedactionConfig({
+        githubRepos: [{ root: "~/a", url: "https://github.com/o/r" }],
+      }).githubRepos[0].ref,
+      "main",
+    )
+    assert.throws(() =>
+      validateRedactionConfig({
+        githubRepos: [{ root: "relative/path", url: "https://github.com/o/r" }],
+      }),
+    )
+    assert.throws(() =>
+      validateRedactionConfig({
+        githubRepos: [{ root: "~/a", url: "https://gitlab.com/o/r" }],
+      }),
+    )
+    assert.throws(() =>
+      validateRedactionConfig({
+        githubRepos: [{ root: "~/a", url: "https://github.com/o/r", ref: "../main" }],
+      }),
+    )
+    assert.throws(() =>
+      validateRedactionConfig({
+        githubRepos: [{ root: "~/a", url: "https://github.com/o/r", extra: 1 }],
+      }),
+    )
   })
 })

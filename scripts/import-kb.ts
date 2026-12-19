@@ -13,6 +13,7 @@
  *   跨仓库的通用文档可用 to 显式指定 content/kb/ 下的相对路径。
  * - 先全量构建并过闸门，任一条失败则一条都不写（原子）。
  * - 脱敏规则（真实字面值）只放在仓库外的私密文件里，不进公开仓；本脚本只带通用模式。
+ * - 公开 GitHub 仓的本机路径在私密配置 githubRepos 登记后自动转成 GitHub URL。
  *
  * 退出码：
  *   0  导出成功；--check 时表示无漂移
@@ -27,6 +28,7 @@ import { format as formatMarkdown, resolveConfig } from "prettier"
 import { stringify as stringifyYaml } from "yaml"
 
 import { DESCRIPTION_MAX_LENGTH, validateEntry } from "../quartz/util/entry-contract"
+import { normalizePublicRepoPaths } from "../quartz/util/kb-public-paths"
 import {
   applyRedactions,
   formatViolations,
@@ -367,9 +369,12 @@ export async function main(argv: string[]): Promise<number> {
     ]
     let text: string
     try {
-      text = await buildEntryText(rel, applyRedactions(raw, rules), entry.tags, entry.repo)
+      const redacted = applyRedactions(raw, rules)
+      const normalized = await normalizePublicRepoPaths(redacted, redactions.githubRepos)
+      text = await buildEntryText(rel, normalized, entry.tags, entry.repo)
     } catch (error) {
-      errors.push((error as Error).message)
+      const message = (error as Error).message
+      errors.push(message.startsWith(rel + ":") ? message : rel + ": " + message)
       continue
     }
 

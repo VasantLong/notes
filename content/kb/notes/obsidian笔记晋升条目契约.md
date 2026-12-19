@@ -36,7 +36,7 @@ tags:
 
 ## 脚本（推荐）
 
-`~/projects/github/notes/scripts/promote.ts` 负责"搬 + 补骨架"，description 仍由人写：
+`https://github.com/VasantLong/notes/blob/main/scripts/promote.ts` 负责"搬 + 补骨架"，description 仍由人写：
 
 ```bash
 npx tsx scripts/promote.ts --from ~/文档/demo/党团 --to content/党团 \

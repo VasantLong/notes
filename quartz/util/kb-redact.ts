@@ -3,10 +3,17 @@ export interface RedactionRule {
   to: string
 }
 
+export interface GithubRepoMapping {
+  root: string
+  url: string
+  ref: string
+}
+
 export interface KbRedactionConfig {
   replacements: Record<string, string>
   entries: Record<string, Record<string, string>>
   forbid: string[]
+  githubRepos: GithubRepoMapping[]
 }
 
 export interface KbViolation {
@@ -50,6 +57,7 @@ const PRIVATE_KEY_RE = /-----BEGIN [A-Z ]*PRIVATE KEY-----/g
 const TAILNET_HOST_RE = /\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.ts\.net\b/gi
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g
 const HOME_PATH_RE = /(?:\/(?:home|Users)\/[A-Za-z0-9._-]+|\b[A-Za-z]:\\Users\\[A-Za-z0-9._-]+)/g
+const LOCAL_GITHUB_PATH_RE = /~\/projects\/github\/[^\s`'"<>()\[\]{}|,;:!?，。；：、！？）】》]+/g
 const IPV4_RE = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g
 const REGEX_SPECIALS_RE = /[.*+?^$\{\}()|[\]\\]/g
 
@@ -119,6 +127,16 @@ export function scanKbText(text: string, options: ScanOptions = {}): KbViolation
     add("home-path", match[0], match.index, "含用户名的本机绝对路径")
   }
 
+  LOCAL_GITHUB_PATH_RE.lastIndex = 0
+  while ((match = LOCAL_GITHUB_PATH_RE.exec(text))) {
+    add(
+      "local-github-path",
+      match[0],
+      match.index,
+      "本机 GitHub 仓库路径；先通过 githubRepos 映射为公开 URL",
+    )
+  }
+
   IPV4_RE.lastIndex = 0
   while ((match = IPV4_RE.exec(text))) {
     const octets = match[0].split(".").map((part) => Number(part))
@@ -149,16 +167,72 @@ export function applyRedactions(text: string, rules: RedactionRule[]): string {
   }, text)
 }
 
+const parseGithubRepos = (input: unknown): GithubRepoMapping[] => {
+  if (input === undefined) return []
+  if (!Array.isArray(input)) throw new Error("githubRepos 必须是数组")
+  const seenRoots = new Set<string>()
+  return input.map((item, index) => {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) {
+      throw new Error("githubRepos[" + index + "] 必须是对象")
+    }
+    const record = item as Record<string, unknown>
+    for (const key of Object.keys(record)) {
+      if (!["root", "url", "ref"].includes(key)) {
+        throw new Error("githubRepos[" + index + "] 含未知字段：" + key)
+      }
+    }
+    if (typeof record.root !== "string" || record.root.trim() === "") {
+      throw new Error("githubRepos[" + index + "].root 必须是非空字符串")
+    }
+    const root = record.root.trim().replace(/\/+$/, "")
+    if (!root.startsWith("~/") && !root.startsWith("/")) {
+      throw new Error("githubRepos[" + index + "].root 必须是 ~/ 或绝对路径：" + record.root)
+    }
+    if (root.includes("\0") || root.split("/").some((part) => part === "." || part === "..")) {
+      throw new Error("githubRepos[" + index + "].root 含非法路径段：" + record.root)
+    }
+    if (seenRoots.has(root)) throw new Error("githubRepos root 重复：" + root)
+    seenRoots.add(root)
+    if (typeof record.url !== "string" || record.url.trim() === "") {
+      throw new Error("githubRepos[" + index + "].url 必须是 GitHub 仓库地址")
+    }
+    const url = record.url
+      .trim()
+      .replace(/\/+$/, "")
+      .replace(/\.git$/, "")
+    if (!/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(url)) {
+      throw new Error(
+        "githubRepos[" + index + "].url 只支持 https://github.com/<owner>/<repo>：" + record.url,
+      )
+    }
+    let ref = "main"
+    if (record.ref !== undefined) {
+      if (typeof record.ref !== "string" || record.ref.trim() === "") {
+        throw new Error("githubRepos[" + index + "].ref 必须是非空字符串")
+      }
+      ref = record.ref.trim().replace(/^\/+|\/+$/g, "")
+      if (
+        ref === "" ||
+        ref.split("/").some((part) => part === "" || part === "." || part === "..") ||
+        !/^[A-Za-z0-9._/-]+$/.test(ref)
+      ) {
+        throw new Error("githubRepos[" + index + "].ref 含非法字符：" + record.ref)
+      }
+    }
+    return { root, url, ref }
+  })
+}
+
 /** 校验并补全私密脱敏配置；空文件/缺字段按空配置处理。 */
 export function validateRedactionConfig(input: unknown): KbRedactionConfig {
   if (input === undefined || input === null) {
-    return { replacements: {}, entries: {}, forbid: [] }
+    return { replacements: {}, entries: {}, forbid: [], githubRepos: [] }
   }
   if (typeof input !== "object" || Array.isArray(input)) {
     throw new Error("脱敏配置必须是 JSON 对象")
   }
   const raw = input as Record<string, unknown>
-  const allowedKeys = new Set(["replacements", "entries", "forbid"])
+  const allowedKeys = new Set(["replacements", "entries", "forbid", "githubRepos"])
   for (const key of Object.keys(raw)) {
     if (!allowedKeys.has(key)) throw new Error("脱敏配置含未知字段：" + key)
   }
@@ -207,7 +281,9 @@ export function validateRedactionConfig(input: unknown): KbRedactionConfig {
     }
   }
 
-  return { replacements, entries, forbid }
+  const githubRepos = parseGithubRepos(raw.githubRepos)
+
+  return { replacements, entries, forbid, githubRepos }
 }
 
 export function formatViolations(violations: KbViolation[]): string[] {
