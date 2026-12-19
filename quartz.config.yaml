@@ -76,8 +76,12 @@ plugins:
     options:
       enableInHtmlEmbed: false
       enableCheckbox: true
-      # 围栏 mermaid 代码块在浏览器里出图；运行时的地址改写见 quartz/util/self-host.ts
+      # 围栏 mermaid 代码块在浏览器里出图；沿用已 vendored 的 Mermaid 载入器，不走 Pele 的 CDN 路径；
+      # 运行时的地址改写见 quartz/util/self-host.ts
       mermaid: true
+      diagramRenderer: mermaid
+      # 顶层块不再包 div.el-*：保持本仓 renderTranscludes 对顶层标题与嵌入内容的既有假设
+      blockWrappers: false
     order: 40
   - source: "@quartz-community/table-of-contents"
     enabled: true

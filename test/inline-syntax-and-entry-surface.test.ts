@@ -120,9 +120,34 @@ const chunks = (html: string, tag: string): Chunk[] => {
   return out
 }
 
-/** 含某段文字的引述块——callout 在产物里就是一段引述。 */
-const quote = (html: string, text: string) =>
-  chunks(html, "blockquote").find((chunk) => plainText(chunk.html).includes(text))
+/** 按开闭标签配对截出元素（用于 div 这类会嵌套的 callout 容器）。 */
+const elementChunk = (html: string, tag: string, start: number, openTagEnd: number): Chunk => {
+  const tagRe = new RegExp(`<(/?)${tag}\\b[^>]*>`, "gi")
+  tagRe.lastIndex = openTagEnd
+  let depth = 1
+  let match: RegExpExecArray | null
+  while ((match = tagRe.exec(html)) !== null) {
+    if (match[1] === "/") depth -= 1
+    else depth += 1
+    if (depth === 0)
+      return {
+        openTag: html.slice(start, openTagEnd),
+        html: html.slice(start, tagRe.lastIndex),
+      }
+  }
+  return { openTag: html.slice(start, openTagEnd), html: html.slice(start) }
+}
+
+/** 含某段文字的 callout 块（旧产物是 blockquote，新版是带 callout 特征的 div）。 */
+const quote = (html: string, text: string): Chunk | undefined => {
+  const open = /<(blockquote|div)\b[^>]*\bcallout\b[^>]*>/gi
+  let match: RegExpExecArray | null
+  while ((match = open.exec(html)) !== null) {
+    const chunk = elementChunk(html, match[1], match.index, open.lastIndex)
+    if (plainText(chunk.html).includes(text)) return chunk
+  }
+  return undefined
+}
 
 /** 产物里点名的语义类型：开标签里出现该类型词（属性名/class 名都不追究）。 */
 const named = (openTag: string, kind: string) => new RegExp(`\\b${kind}\\b`, "i").test(openTag)
@@ -340,24 +365,18 @@ describe("行内语法与条目展示面", () => {
     const html = page("属性面板.html")
     const description = "面板只该显示这一段描述。"
 
-    // 面板就是"可折叠的键值表"：<details> 里一张只有一行的表。
+    // 面板就是可折叠的键值块：<details> 里只有 description 一行。
     // 找不到面板本身就说明面板没渲染——这条断言替代了旧的空转正对照。
     const panel = chunks(html, "details").find((chunk) =>
       plainText(chunk.html).includes("description"),
     )
     assert.ok(panel, "页面里没有渲染出包含 description 的属性面板")
 
-    const rows = [...panel!.html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)]
-    assert.equal(rows.length, 1, `属性面板只该有 description 一行，实际 ${rows.length} 行`)
-
-    const cells = [...rows[0][1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((cell) =>
-      plainText(cell[1]),
+    const keys = [...panel!.html.matchAll(/\bdata-property-key="([^"]+)"/gi)].map(
+      (match) => match[1],
     )
-    assert.deepEqual(
-      cells,
-      ["description", description],
-      `面板这一行不是 description：${cells.join(" | ")}`,
-    )
+    assert.deepEqual(keys, ["description"], `属性面板只该有 description 一行：${keys.join(" | ")}`)
+    assert.ok(plainText(panel!.html).includes(description), "属性面板的 description 值没有显示出来")
 
     for (const leak of ["publish", "unlisted", "draft", "内部字段", "内部值不该出现在页面上"]) {
       assert.ok(!html.includes(leak), `内部字段漏到了页面上：${leak}`)

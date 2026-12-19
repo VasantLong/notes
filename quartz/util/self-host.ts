@@ -1,4 +1,6 @@
+import { JSX } from "preact/jsx-runtime"
 import { StaticResources } from "./resources"
+import { QuartzPluginData } from "../plugins/vfile"
 
 /**
  * Quartz 插件把第三方库地址硬编码在 `externalResources()` 里（latex 的 KaTeX、graph 运行时注入的
@@ -15,12 +17,17 @@ export const SELF_HOSTED_RESOURCES: Record<string, string> = {
     "/static/vendor/katex/katex.min.css",
   "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/copy-tex.min.js":
     "/static/vendor/katex/copy-tex.min.js",
-  // @quartz-community/obsidian-flavored-markdown 硬编码 mermaid@11.4.0 的 ESM 地址，落点是载入器薄壳
+  // @quartz-community/obsidian-flavored-markdown 硬编码 mermaid@11.4.0 的 ESM 地址，落点是载入器薄壳；
+  // 离线分支另注入 UMD 单文件，直接落到 vendored 副本
   "https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.4.0/mermaid.esm.min.mjs":
     "/static/mermaid-loader.js",
-  // @quartz-community/graph 在浏览器里动态注入 d3@7 / pixi.js@8
+  "https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.4.0/mermaid.min.js":
+    "/static/vendor/mermaid/mermaid.min.js",
+  // @quartz-community/graph 在浏览器里动态注入 d3 / pixi.js：旧版用主版本范围，1.1.2 起写死精确版本
   "https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js": "/static/vendor/d3.min.js",
+  "https://cdn.jsdelivr.net/npm/d3@7.9.2/dist/d3.min.js": "/static/vendor/d3.min.js",
   "https://cdn.jsdelivr.net/npm/pixi.js@8/dist/pixi.js": "/static/vendor/pixi.min.js",
+  "https://cdn.jsdelivr.net/npm/pixi.js@8.23.0/dist/pixi.min.js": "/static/vendor/pixi.min.js",
 }
 
 /** 精确匹配的地址直接换掉；内联脚本/样式里嵌着的地址逐条替换。 */
@@ -32,7 +39,36 @@ export function localizeUrls(text: string): string {
   return out
 }
 
-/** 就地改写插件交上来的 CSS/JS 资源，让它们指向自托管副本。 */
+type HeadResource = StaticResources["additionalHead"][number]
+type HeadValue = JSX.Element | string | number | boolean | null | undefined | HeadValue[]
+
+/** 插件可以把 <link>/<noscript> 等 JSX 放进 additionalHead，递归改写其中的字符串属性/子节点。 */
+function localizeHeadValue(value: HeadValue): HeadValue {
+  if (typeof value === "string") return localizeUrls(value)
+  if (Array.isArray(value)) return value.map(localizeHeadValue)
+  if (value && typeof value === "object" && "props" in value) {
+    const vnode = value as { props?: Record<string, HeadValue> }
+    if (vnode.props) {
+      return {
+        ...vnode,
+        props: Object.fromEntries(
+          Object.entries(vnode.props).map(([key, prop]) => [key, localizeHeadValue(prop)]),
+        ),
+      } as JSX.Element
+    }
+  }
+  return value
+}
+
+function localizeHeadResource(resource: HeadResource): HeadResource {
+  if (typeof resource === "function") {
+    return ((pageData: QuartzPluginData) =>
+      localizeHeadValue(resource(pageData)) as JSX.Element) as HeadResource
+  }
+  return localizeHeadValue(resource) as HeadResource
+}
+
+/** 就地改写插件交上来的 CSS/JS/additionalHead 资源，让它们指向自托管副本。 */
 export function localizeThirdPartyResources(resources: StaticResources): void {
   for (const css of resources.css) {
     css.content = localizeUrls(css.content)
@@ -44,4 +80,5 @@ export function localizeThirdPartyResources(resources: StaticResources): void {
       js.script = localizeUrls(js.script)
     }
   }
+  resources.additionalHead = resources.additionalHead.map(localizeHeadResource)
 }

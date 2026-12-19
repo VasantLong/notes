@@ -157,18 +157,16 @@ export function renderTranscludes(
       if (child?.type !== "element") continue
       const el = child as Element
 
-      if (el.tagName !== "blockquote") {
-        walk(el)
-        continue
-      }
-
       const classNames = (el.properties?.className ?? []) as string[]
       if (!classNames.includes("transclude")) {
         walk(el)
         continue
       }
 
-      const inner = el.children[0] as Element
+      // obsidian-flavored-markdown 2.3.0 起把转置从 <blockquote> 改为 <div>，两种结构都支持
+      const inner =
+        el.children.find((child): child is Element => child.type === "element") ??
+        (el.children[0] as Element)
       const transcludeTarget = (inner.properties["data-slug"] ?? slug) as FullSlug
       if (visited.has(transcludeTarget)) {
         console.warn(
