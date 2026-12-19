@@ -2,7 +2,7 @@
 publish: true
 title: Obsidian 笔记晋升成条目：四字段与实操坑
 description: 把 Obsidian 笔记晋升成条目的四字段与实操坑
-date: 2026-11-21
+date: 2026-12-19
 tags:
   - kb
   - notes
@@ -54,7 +54,7 @@ npx tsx scripts/promote.ts --from ~/文档/demo/党团 --to content/党团 \
 ```bash
 npx prettier --write content   # 先收敛格式
 npm run check:entries          # 四字段闸门
-npx quartz build -d content -o tmp/verify-out   # 产物在 tmp/（tmp/ 被 gitignore，别拿它当 -d 输入）
+npx quartz build -d content -o ~/tmp/notes/verify-out   # 临时产物放仓库外；仓库不建 tmp/，被 .gitignore 忽略的目录不能当 -d 输入
 ```
 
 - **正文零改动的验证法**：去掉 frontmatter、去掉所有空白字符后，把源文件与晋升后的文件逐条比对；本次 42 条全部一致（prettier 只动空白与列表符号）。
@@ -62,5 +62,6 @@ npx quartz build -d content -o tmp/verify-out   # 产物在 tmp/（tmp/ 被 giti
 
 ## 相关
 
+- [[notes构建测试与部署]]
 - [[quartz-内容索引十分钟缓存]]
 - [[quartz-探索树默认展开]]
