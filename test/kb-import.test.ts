@@ -386,4 +386,46 @@ describe("KB 导出脚本：白名单快照进花园库", () => {
     assert.equal(result.code, 0, result.out)
     assert.equal(await exists(dest, "demo/甲.md"), true)
   })
+
+  test("未传 --redactions 时自动读取 KB 父目录的 .notes-kb-redactions.json；显式参数优先", async () => {
+    await reset()
+    const sensitive = () =>
+      source(
+        "带敏感信息",
+        "2026-12-19",
+        "敏感",
+        "服务器 host-abcd1234.ts.net，联系 alice@qq.com。\n",
+      )
+    await put(kb, "主题/敏感.md", sensitive())
+    await writeAllowlist([{ path: "主题/敏感.md", repo: "demo" }])
+    await fs.writeFile(
+      path.join(root, ".notes-kb-redactions.json"),
+      JSON.stringify({
+        replacements: { "host-abcd1234.ts.net": "minihub.example.com" },
+        entries: { "主题/敏感.md": { "alice@qq.com": "contact@example.com" } },
+      }),
+    )
+
+    const auto = await runImport(["--kb", kb, "--to", dest])
+    assert.equal(auto.code, 0, auto.out)
+    const autoText = await read(dest, "demo/敏感.md")
+    assert.match(autoText, /minihub\.example\.com/)
+    assert.match(autoText, /contact@example\.com/)
+    assert.doesNotMatch(autoText, /host-abcd1234\.ts\.net|alice@qq\.com/)
+
+    await put(kb, "主题/敏感.md", sensitive())
+    await fs.writeFile(
+      redactions,
+      JSON.stringify({
+        replacements: { "host-abcd1234.ts.net": "explicit.example.com" },
+        entries: { "主题/敏感.md": { "alice@qq.com": "explicit@example.com" } },
+      }),
+    )
+    const explicit = await runImport(["--kb", kb, "--to", dest, "--redactions", redactions])
+    assert.equal(explicit.code, 0, explicit.out)
+    const explicitText = await read(dest, "demo/敏感.md")
+    assert.match(explicitText, /explicit\.example\.com/)
+    assert.match(explicitText, /explicit@example\.com/)
+    assert.doesNotMatch(explicitText, /minihub\.example\.com|contact@example\.com/)
+  })
 })

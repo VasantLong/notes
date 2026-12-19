@@ -32,10 +32,11 @@
 ```bash
 npm run check:entries   # 条目四字段闸门，非 0 退出 = CI 会红
 npm test                # 全部产物级测试（串行，见下）
+npm run test:docs       # 只跑文档校验（docs-links + readme-bilingual），改文档先跑这个
 npm run check           # tsc（quartz + scripts/test）+ prettier --check + 界字典漂移校验
 npm run gen:ui-dict     # 重生成 quartz/ui-i18n.generated.ts（改了 locales 或 overlay 后）
 npx tsx scripts/promote.ts --from <vault 目录> --to content/<主题> [--tag 标签]   # 批量晋升
-npx tsx scripts/import-kb.ts --kb ~/projects/pi-sync/knowledge-base [--redactions <私有配置>] [--check]  # KB 白名单导出（细则见私有 KB personal/数字花园/kb公开导出与脱敏闸门.md）
+npx tsx scripts/import-kb.ts --kb ~/projects/pi-sync/knowledge-base [--redactions <私有配置>] [--check]  # KB 白名单导出；省略 --redactions 时自动读 KB 父目录 .notes-kb-redactions.json（细则见私有 KB personal/数字花园/kb公开导出与脱敏闸门.md）
 npx quartz build        # 只构建到 public/
 npx quartz build --serve  # 本地预览 :8080（被占用时加 --port 8088 --wsPort 3002）
 ```

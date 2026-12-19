@@ -7,6 +7,9 @@
  *     [--allowlist scripts/kb-allowlist.json] [--redactions <私密脱敏配置>]
  *     [--check] [--dry-run]
  *
+ * 未传 --redactions 时，若 <kb>/../.notes-kb-redactions.json 存在则自动加载；
+ * 显式参数始终优先。
+ *
  * 设计：
  * - content/kb/ 是生成物：只含白名单条目，重跑会更新变更并清掉不在白名单里的旧文件。
  * - 白名单条目用 repo（GitHub 仓库名）分目录：content/kb/<repo>/<文件名>.md；
@@ -441,7 +444,8 @@ export async function main(argv: string[]): Promise<number> {
   const parsed = parseArgs(argv)
   if (parsed === "help") {
     process.stdout.write(
-      "用法: tsx scripts/import-kb.ts --kb <knowledge-base> [--to content/kb] [--allowlist scripts/kb-allowlist.json] [--redactions redactions.json] [--check] [--dry-run]\n",
+      "用法: tsx scripts/import-kb.ts --kb <knowledge-base> [--to content/kb] [--allowlist scripts/kb-allowlist.json] [--redactions redactions.json] [--check] [--dry-run]\n" +
+        "未传 --redactions 时若 <kb>/../.notes-kb-redactions.json 存在则自动加载\n",
     )
     return 0
   }
@@ -461,7 +465,12 @@ export async function main(argv: string[]): Promise<number> {
   let redactions: KbRedactionConfig
   try {
     allowlist = await loadAllowlist(parsed.allowlist)
-    redactions = await loadRedactions(parsed.redactions)
+    let redactionsFile = parsed.redactions
+    if (!redactionsFile) {
+      const sibling = path.resolve(parsed.kb, "..", ".notes-kb-redactions.json")
+      if ((await readIfExists(sibling)) !== undefined) redactionsFile = sibling
+    }
+    redactions = await loadRedactions(redactionsFile)
   } catch (error) {
     process.stderr.write((error as Error).message + "\n")
     return 2

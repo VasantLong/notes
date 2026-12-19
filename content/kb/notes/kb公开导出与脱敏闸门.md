@@ -11,7 +11,7 @@ tags:
 
 # KB 公开导出与脱敏闸门
 
-把私有知识库里**已批准公开**的词条同步到公开仓库 `https://github.com/VasantLong/notes` 的 `content/kb/`，同时不把 KB 直接挂成站点构建源（边界见 `https://github.com/VasantLong/notes/blob/main/docs/adr/0002-garden-vault-is-dedicated.md`）。导航见 [数字花园词条导航](README.md)。
+把私有知识库里**已批准公开**的词条同步到公开仓库 `https://github.com/VasantLong/notes` 的 `content/kb/`，同时不把 KB 直接挂成站点构建源（边界见 `https://github.com/VasantLong/notes/blob/main/docs/adr/0002-garden-vault-is-dedicated.md`）。导航见私有 KB 的 `personal/数字花园/README.md`。
 
 ## 定位：公开仓库的外置文档
 
@@ -26,6 +26,7 @@ notes 可作为公开 GitHub 仓库的外置文档：仓库只保留会随代码
 - 导出 CLI：`https://github.com/VasantLong/notes/blob/main/scripts/import-kb.ts`（校验、映射四字段、原子写入、清理旧文件、`--check` 漂移）。
 - 白名单：`https://github.com/VasantLong/notes/blob/main/scripts/kb-allowlist.json`；脱敏闸门与路径归一：`quartz/util/kb-redact.ts`、`quartz/util/kb-public-paths.ts`。
 - 测试：`test/kb-redact.test.ts`、`test/kb-import.test.ts`、`test/kb-content-safety.test.ts`。
+- 每周只读检查：`scripts/notes-kb-export-check.sh`（测试 `scripts/tests/notes-kb-export-check.test.sh`，units `scripts/systemd/notes-kb-export-check.service` / `scripts/systemd/notes-kb-export-check.timer`）；只跑 `--check`，漂移/失败通知人工。
 - `content/kb/` 是产物，不要整目录通读或手改。
 
 ## 白名单与每周流程
@@ -34,10 +35,10 @@ notes 可作为公开 GitHub 仓库的外置文档：仓库只保留会随代码
 - 每条白名单：`path`（相对 KB 根的 `.md`，不能绝对路径或越出 KB）+ `repo` 或 `to` 二选一（不能同时或都缺）+ 可选 `tags`。`repo` 只能含字母数字与 `._-`，导出到 `content/kb/<repo>/<源文件名>.md`，标签固定先 `kb` 再仓库名再追加 `tags`；`to` 显式给 `content/kb/` 下目标（如 `general/通用.md`）。多个条目落到同一目标路径会以退出 2 失败。从白名单移除条目后下次导出会删对应文件。
 
 1. **维护白名单**：只放已批准公开的词条，增删都改这里。
-2. **准备私密脱敏配置**（可选但建议）：放在公开仓之外，例如 `~/projects/pi-sync/.notes-kb-redactions.json`（600），pi-sync `.gitignore` 用 `.notes-kb-*.json` 忽略，用 `git -C ~/projects/pi-sync check-ignore -v .notes-kb-redactions.json` 验证。没有配置时通用敏感闸门仍生效。
-3. **导出**：`npx tsx scripts/import-kb.ts --kb ~/projects/pi-sync/knowledge-base --redactions ~/projects/pi-sync/.notes-kb-redactions.json`；`--dry-run` 只看计划，`--check` 只查漂移。
+2. **准备私密脱敏配置**（可选但建议）：放在公开仓之外，例如 `~/projects/pi-sync/.notes-kb-redactions.json`（600），pi-sync `.gitignore` 用 `.notes-kb-*.json` 忽略，用 `git -C ~/projects/pi-sync check-ignore -v .notes-kb-redactions.json` 验证。未传 `--redactions` 时 CLI 自动读取 KB 父目录的 `.notes-kb-redactions.json`（显式参数优先）。没有配置时通用敏感闸门仍生效。
+3. **导出**：`npx tsx scripts/import-kb.ts --kb ~/projects/pi-sync/knowledge-base`（自动加载父目录脱敏配置）；`--dry-run` 只看计划，`--check` 只查漂移。
 4. **校验**：`--check`、`npm run check:entries`、`npm run check`、`npm test`、`npx quartz build`。
-5. **人工审核** `git diff content/kb` 后才提交；不自动 commit/push 公开仓（定时只做 `--check` 提醒，未落地）。
+5. **人工审核** `git diff content/kb` 后才提交；minihub 周日 18:30 timer 只跑只读 `--check` 并通知人工，不自动 commit/push 公开仓。
 
 ## 脱敏配置与通用闸门
 
@@ -78,9 +79,8 @@ notes 可作为公开 GitHub 仓库的外置文档：仓库只保留会随代码
 # 只看计划，不写文件
 npx tsx scripts/import-kb.ts --kb ~/projects/pi-sync/knowledge-base --dry-run
 
-# 检查漂移（适合 CI/定时任务）
-npx tsx scripts/import-kb.ts --kb ~/projects/pi-sync/knowledge-base \
-  --redactions ~/projects/pi-sync/.notes-kb-redactions.json --check
+# 检查漂移（自动加载父目录 .notes-kb-redactions.json；显式 --redactions 优先）
+npx tsx scripts/import-kb.ts --kb ~/projects/pi-sync/knowledge-base --check
 ```
 
 ## 相关

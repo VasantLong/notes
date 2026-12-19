@@ -28,7 +28,7 @@ tags:
 | `quartz/ui-i18n/build-dict.ts`                | 从 `quartz/i18n/locales` 抽 中→英，并把插值串推导成客户端正则      |
 | `quartz/ui-i18n/overlay.ts`                   | 手写补充：插件自带词表里有、核心 i18n 表里没有的串                 |
 | `quartz/ui-i18n.generated.ts`                 | 生成物，勿手改                                                     |
-| `scripts/gen-ui-dict.ts`                      | 生成器；`--check` 逐字比对，漂移即非 0                             |
+| `npm run gen:ui-dict`                         | 生成界面字典；`--check` 逐字比对，漂移即非 0                       |
 | `quartz/components/SiteFooter.tsx`            | 标准两行站脚（版权 + 站点链接 + 双语许可声明）                     |
 | `quartz/components/frames/*.tsx`              | 挂载点：Header 最后一个子元素（切换器）与 `grid-footer`（站脚）    |
 
