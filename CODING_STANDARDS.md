@@ -5,14 +5,14 @@
 
 ## 机械项（已有检查；reviewer 只需指出「没跑」或「被绕过」）
 
-| 判据                                                                           | 执行者                                                    |
-| ------------------------------------------------------------------------------ | --------------------------------------------------------- |
-| 条目四字段：`publish: true`（布尔真）/ `title` / `description` ≤80 字 / `date` | `npm run check:entries`                                   |
-| 类型检查（quartz + scripts/test）                                              | `npm run check`                                           |
-| 格式化收敛 + 界面字典无漂移                                                    | `npm run check`（prettier --check + gen-ui-dict --check） |
-| 产物级测试（fixture 真跑构建，串行 `--test-concurrency=1`）                    | `npm test`                                                |
-| 仓内文档的相对 Markdown 链接可解析                                             | `npm test`（`test/docs-links.test.ts`）                   |
-| 产物不请求第三方域名（自托管资源映射）                                         | `npm test`（产物扫描）                                    |
+| 判据                                                                           | 执行者                                                                |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| 条目四字段：`publish: true`（布尔真）/ `title` / `description` ≤80 字 / `date` | `npm run check:entries`                                               |
+| 类型检查（quartz + scripts/test）                                              | `npm run check`                                                       |
+| 格式化收敛 + 界面字典无漂移                                                    | `npm run check`（prettier --check + gen-ui-dict --check）             |
+| 产物级测试（fixture 真跑构建，串行 `--test-concurrency=1`）                    | `npm test`                                                            |
+| 仓内文档的相对 Markdown 链接可解析                                             | `npm test`（`test/docs-links.test.ts`；改文档先 `npm run test:docs`） |
+| 产物不请求第三方域名（自托管资源映射）                                         | `npm test`（产物扫描）                                                |
 
 ## 判断题（Standards 轴人工裁决）
 

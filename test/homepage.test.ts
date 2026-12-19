@@ -185,4 +185,27 @@ describe("首页（真实花园库）", () => {
     )
     assert.ok(realArtifacts.has("404.html"), "404 页仍在")
   })
+
+  test("真实首页的站内链接都解析到产物，/tags/kb 指向标签页", () => {
+    const html = realArtifacts.get("index.html")!
+    const internal = anchors(html).filter(
+      (link) =>
+        link.href &&
+        !link.href.startsWith("#") &&
+        !link.href.startsWith("//") &&
+        !/^[a-z][a-z0-9+.-]*:/i.test(link.href),
+    )
+    assert.ok(internal.length > 0, "首页应至少有一条站内链接")
+    const kbLink = anchorFor(internal, "KB 技术笔记")
+    assert.ok(kbLink, "首页缺「KB 技术笔记」链接")
+    for (const link of internal) {
+      const target = resolveHref(realFiles, "index.html", link.href)
+      assert.ok(target, `首页站内链接解析不到产物：${link.text} -> ${link.href}`)
+    }
+    assert.equal(
+      resolveHref(realFiles, "index.html", kbLink!.href),
+      "tags/kb.html",
+      `/tags/kb 应指向标签页产物（实际链接 ${kbLink!.href}）`,
+    )
+  })
 })

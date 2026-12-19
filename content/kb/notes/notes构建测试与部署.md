@@ -16,6 +16,7 @@ tags:
 - 日常闸门顺序：`npm run check`（tsc quartz+scripts/test、prettier、界面字典漂移）→ `npm run check:entries`（条目四字段）→ `npm test`（全量产物级测试，串行）→ `npx quartz build`。
 - 部署只认 push 到 `main`：PR 与手工触发只建不部署；回滚 = `git revert <sha>` + push。
 - `npm test` 必须串行（脚本已带 `--test-concurrency=1`）：并行会共享 `quartz/.quartz-cache/transpiled-build.mjs` 偶发 `buildQuartz is not a function`（详见 `https://github.com/VasantLong/notes/blob/main/DEGRADATIONS.md`）。
+- 改文档先跑 `npm run test:docs`（docs-links + readme-bilingual）；本地 `public/` 是上次构建输出，可能陈旧，排查线上前先重建或用测试新产物。
 - 临时产物放 `~/tmp/notes/`（一次性输出可放 `/tmp`），仓库内不建 `tmp/`；被 `.gitignore` 忽略的目录（`tmp/`、`.scratch/`）不能当 `quartz build -d` 输入，会报 `Found 0 input files`。
 - 站点域名 `notes.vasantlong.de5.net`；证书未 approved 前 `https_enforced` 保持 false。
 
@@ -44,6 +45,7 @@ npx quartz plugin install     # 插件进 .quartz/plugins，版本由 quartz.loc
 
 ```bash
 npm run check:entries   # 条目四字段闸门，违约即非 0 退出
+npm run test:docs       # 只跑文档校验（docs-links + readme-bilingual）
 npm test                # 全量产物级测试，串行
 npm run test:quartz     # vendored Quartz 自己的单测（可选，CI 不跑）
 npm run check           # tsc（quartz + scripts/test）+ prettier --check + 界面字典漂移校验

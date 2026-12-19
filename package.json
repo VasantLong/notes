@@ -17,6 +17,7 @@
     "check": "tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json && npx prettier . --check && tsx scripts/gen-ui-dict.ts --check",
     "format": "npx prettier . --write",
     "test": "tsx --test --test-concurrency=1 \"test/**/*.test.ts\"",
+    "test:docs": "tsx --test --test-concurrency=1 test/docs-links.test.ts test/readme-bilingual.test.ts",
     "test:quartz": "tsx --test \"quartz/**/*.test.ts\"",
     "profile": "0x -D prof ./quartz/bootstrap-cli.mjs build --concurrency=1",
     "install-plugins": "npx tsx ./quartz/plugins/loader/install-plugins.ts",
