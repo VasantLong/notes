@@ -87,8 +87,12 @@ describe("KB 导出脚本：白名单快照进花园库", () => {
       "主题/样本条目.md",
       source("用样本演示导出", "2026-11-21", "样本条目", "正文保留。\n\n## 相关\n\n- [[另一条]]\n"),
     )
+    await put(kb, "主题/另一条.md", source("被链接的条目", "2026-11-21", "另一条", "目标正文。\n"))
     await put(kb, "主题/未批准.md", source("没进白名单", "2026-11-21", "未批准", "不该出现。\n"))
-    await writeAllowlist([{ path: "主题/样本条目.md", repo: "demo", tags: ["演示"] }])
+    await writeAllowlist([
+      { path: "主题/样本条目.md", repo: "demo", tags: ["演示"] },
+      { path: "主题/另一条.md", repo: "demo" },
+    ])
 
     const result = await runImport(["--kb", kb, "--to", dest])
     assert.equal(result.code, 0, result.out)
@@ -332,5 +336,54 @@ describe("KB 导出脚本：白名单快照进花园库", () => {
     const untracked = await runImport(["--kb", kb, "--to", dest, "--redactions", redactions])
     assert.equal(untracked.code, 3, untracked.out)
     assert.match(untracked.out, /跟踪/)
+  })
+
+  test("wikilink 目标必须随导出发布，否则整批失败且不写文件", async () => {
+    await reset()
+    await put(kb, "主题/甲.md", source("甲条目", "2026-12-19", "甲", "参见 [[未导出目标]]。\n"))
+    await writeAllowlist([{ path: "主题/甲.md", repo: "demo" }])
+
+    const result = await runImport(["--kb", kb, "--to", dest])
+    assert.equal(result.code, 3, "未导出的 wikilink 目标应退出 3：" + result.out)
+    assert.match(result.out, /未导出目标/)
+    assert.equal(await exists(dest, "demo/甲.md"), false, "校验失败时不该写任何文件")
+  })
+
+  test("wikilink 指向导出条目、现有 content 词条或别名时通过；代码示例不算链接", async () => {
+    await reset()
+    await put(kb, "主题/甲.md", source("甲条目", "2026-12-19", "甲", "参见 [[乙]]。\n"))
+    await put(kb, "主题/乙.md", source("乙条目", "2026-12-19", "乙", "正文。\n"))
+    await put(
+      kb,
+      "主题/丙.md",
+      source(
+        "丙条目",
+        "2026-12-19",
+        "丙",
+        [
+          "站内条目 [[已有条目]] 与别名 [[已有别名]]。",
+          "",
+          "行内示例 `[[代码里的目标]]` 不算链接。",
+          "",
+          "```md",
+          "[[围栏代码里的目标]]",
+          "```",
+        ].join("\n") + "\n",
+      ),
+    )
+    await put(
+      path.join(root, "content"),
+      "已有条目.md",
+      ["---", "title: 已有条目", "aliases: [已有别名]", "---", "", "正文。", ""].join("\n"),
+    )
+    await writeAllowlist([
+      { path: "主题/甲.md", repo: "demo" },
+      { path: "主题/乙.md", repo: "demo" },
+      { path: "主题/丙.md", repo: "demo" },
+    ])
+
+    const result = await runImport(["--kb", kb, "--to", dest])
+    assert.equal(result.code, 0, result.out)
+    assert.equal(await exists(dest, "demo/甲.md"), true)
   })
 })

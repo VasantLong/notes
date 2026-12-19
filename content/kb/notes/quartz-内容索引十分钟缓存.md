@@ -25,6 +25,7 @@ curl -s https://notes.vasantlong.de5.net/static/contentIndex.json \
 
 - `last-modified` 是新部署的时间、`age: 0` → 服务端已是新索引；此时浏览器里看不到 = 本地缓存。
 - 索引 key 数量与 `content/` 下条目数（含标签页、目录页）对得上 → 索引本身没问题。
+- 验证**刚部署的页面**时给 URL 加缓存破坏查询串 `?cb=<时间戳>`（如 `curl -s "<页面URL>?cb=$(date +%s)"`），绕开 HTML 与脚本自身的 10 分钟缓存；否则拿到旧 HTML，连带加载旧脚本 URL，不能只看普通刷新。
 
 ## 为什么不能靠"多刷几次"绕
 

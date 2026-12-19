@@ -24,6 +24,21 @@
       "path": "personal/数字花园/notes界面双语与站脚.md",
       "repo": "notes",
       "tags": ["数字花园"]
+    },
+    {
+      "path": "personal/数字花园/quartz-插件升级产物回归.md",
+      "repo": "notes",
+      "tags": ["数字花园"]
+    },
+    {
+      "path": "personal/数字花园/notes构建测试与部署.md",
+      "repo": "notes",
+      "tags": ["数字花园"]
+    },
+    {
+      "path": "personal/数字花园/kb公开导出与脱敏闸门.md",
+      "repo": "notes",
+      "tags": ["数字花园"]
     }
   ]
 }

@@ -19,7 +19,7 @@
  *   0  导出成功；--check 时表示无漂移
  *   1  --check 检测到漂移（待写入或待清理）
  *   2  用法或配置错误（参数、白名单/脱敏 JSON 形状、路径越界）
- *   3  内容错误（源文件缺失、字段不全、敏感模式命中）——不写任何文件
+ *   3  内容错误（源文件缺失、字段不全、敏感模式命中、wikilink 目标未发布）——不写任何文件
  */
 import fs from "node:fs/promises"
 import path from "node:path"
@@ -29,6 +29,7 @@ import { stringify as stringifyYaml } from "yaml"
 
 import { DESCRIPTION_MAX_LENGTH, validateEntry } from "../quartz/util/entry-contract"
 import { normalizePublicRepoPaths } from "../quartz/util/kb-public-paths"
+import { slugifyFilePath, type FilePath } from "../quartz/util/path"
 import {
   applyRedactions,
   formatViolations,
@@ -41,6 +42,7 @@ import {
 const DEFAULT_TAG = "kb"
 const DEFAULT_DEST = "content/kb"
 const DEFAULT_ALLOWLIST = "scripts/kb-allowlist.json"
+const WIKILINK_PATTERN = /!?\[\[([^\]\n]+)\]\]/g
 
 interface AllowlistEntry {
   path: string
@@ -59,6 +61,7 @@ interface ImportOptions {
 }
 
 interface PlannedWrite {
+  source: string
   target: string
   text: string
   changed: boolean
@@ -315,6 +318,125 @@ const listMarkdown = async (dir: string): Promise<string[]> => {
   return out.sort()
 }
 
+const stripCode = (markdown: string): string =>
+  markdown
+    .replace(/^```[^\n]*\n[\s\S]*?^```[ \t]*$/gm, "")
+    .replace(/``[^`]*``/g, "")
+    .replace(/`[^`\n]*`/g, "")
+
+const slugOf = (relPath: string): string => slugifyFilePath(relPath as FilePath)
+
+const aliasesFromFrontmatter = (raw: string): string[] => {
+  try {
+    const data = matter(raw).data as Record<string, unknown>
+    const value = data.aliases ?? data.alias
+    if (typeof value === "string") {
+      return value
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean)
+    }
+    if (Array.isArray(value)) {
+      return value
+        .filter((item) => typeof item === "string" || typeof item === "number")
+        .map(String)
+        .map((item) => item.trim())
+        .filter(Boolean)
+    }
+  } catch {
+    // frontmatter 解析失败留给构建与其他闸门报告
+  }
+  return []
+}
+
+const collectKnownSlugs = async (parsed: ImportOptions, planned: PlannedWrite[]) => {
+  const contentRoot = path.dirname(path.resolve(parsed.to))
+  const destRel = path.relative(contentRoot, path.resolve(parsed.to)).split(path.sep).join("/")
+  const slugs = new Set<string>()
+  for (const rel of await listMarkdown(contentRoot)) {
+    if (destRel && destRel !== "." && (rel === destRel || rel.startsWith(destRel + "/"))) continue
+    slugs.add(slugOf(rel))
+    const raw = await readIfExists(path.join(contentRoot, rel))
+    if (!raw) continue
+    for (const alias of aliasesFromFrontmatter(raw)) {
+      slugs.add(slugOf(/\.md$/i.test(alias) ? alias : alias + ".md"))
+    }
+  }
+  for (const item of planned) {
+    const rel = path
+      .relative(contentRoot, path.resolve(parsed.to, item.target))
+      .split(path.sep)
+      .join("/")
+    slugs.add(slugOf(rel))
+  }
+  return slugs
+}
+
+const wikilinkTargetSlug = (raw: string, fromContentRel: string): string => {
+  const withoutAlias = raw.split("|")[0] ?? ""
+  let target = withoutAlias.split("#")[0]?.trim() ?? ""
+  if (!target) return ""
+  target = target.normalize("NFC")
+  if (target.startsWith("/")) target = target.slice(1)
+  if (target.startsWith(".")) {
+    target = path.posix.normalize(path.posix.join(path.posix.dirname(fromContentRel), target))
+  }
+  return slugOf(/\.md$/i.test(target) ? target : target + ".md")
+}
+
+const hasKnownTarget = (slug: string, slugs: Set<string>): boolean => {
+  if (slugs.has(slug)) return true
+  const parts = slug.split("/")
+  const base = parts[parts.length - 1]
+  if (parts.length === 1) {
+    for (const known of slugs) {
+      const knownParts = known.split("/")
+      if (knownParts[knownParts.length - 1] === base) return true
+      if (
+        knownParts.length >= 2 &&
+        knownParts[knownParts.length - 1] === "index" &&
+        knownParts[knownParts.length - 2] === base
+      ) {
+        return true
+      }
+    }
+    return false
+  }
+  for (const known of slugs) {
+    if (known.endsWith("/" + slug)) return true
+    if (known.endsWith("/" + slug + "/index")) return true
+  }
+  return false
+}
+
+const validateWikilinks = async (
+  parsed: ImportOptions,
+  planned: PlannedWrite[],
+): Promise<string[]> => {
+  const known = await collectKnownSlugs(parsed, planned)
+  const contentRoot = path.dirname(path.resolve(parsed.to))
+  const errors: string[] = []
+  for (const item of planned) {
+    const contentRel = path
+      .relative(contentRoot, path.resolve(parsed.to, item.target))
+      .split(path.sep)
+      .join("/")
+    const text = stripCode(item.text)
+    const seen = new Set<string>()
+    for (const match of text.matchAll(WIKILINK_PATTERN)) {
+      const raw = match[1] ?? ""
+      const target = (raw.split("|")[0] ?? "").split("#")[0]?.trim() ?? ""
+      if (!target) continue
+      const slug = wikilinkTargetSlug(raw, contentRel)
+      if (!slug || hasKnownTarget(slug, known)) continue
+      if (seen.has(target)) continue
+      seen.add(target)
+      errors.push(item.source + ": wikilink 目标未随导出发布或不在 content/ 中：" + target)
+    }
+  }
+  return errors
+}
+
 export async function main(argv: string[]): Promise<number> {
   const parsed = parseArgs(argv)
   if (parsed === "help") {
@@ -388,7 +510,11 @@ export async function main(argv: string[]): Promise<number> {
 
     const target = path.join(parsed.to, entry.target)
     const existing = await readIfExists(target)
-    planned.push({ target: entry.target, text, changed: existing !== text })
+    planned.push({ source: rel, target: entry.target, text, changed: existing !== text })
+  }
+
+  if (errors.length === 0 && planned.length > 0) {
+    errors.push(...(await validateWikilinks(parsed, planned)))
   }
 
   if (errors.length > 0) {
