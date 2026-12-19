@@ -1,0 +1,236 @@
+import { describe, test } from "node:test"
+import assert from "node:assert/strict"
+import { execFile } from "node:child_process"
+import fs from "node:fs/promises"
+import path from "node:path"
+import { promisify } from "node:util"
+import { parse as parseYaml } from "yaml"
+
+import { repoRoot, tmpDir } from "./helpers/build"
+
+const exec = promisify(execFile)
+const tsx = path.join(repoRoot, "node_modules", ".bin", "tsx")
+const script = path.join(repoRoot, "scripts/import-kb.ts")
+
+const root = path.join(tmpDir, "kb-import")
+const kb = path.join(root, "kb")
+const dest = path.join(root, "content/kb")
+const allowlist = path.join(root, "allowlist.json")
+const redactions = path.join(root, "redactions.json")
+
+const put = async (base: string, rel: string, text: string) => {
+  const abs = path.join(base, rel)
+  await fs.mkdir(path.dirname(abs), { recursive: true })
+  await fs.writeFile(abs, text)
+}
+
+const read = (base: string, rel: string) => fs.readFile(path.join(base, rel), "utf8")
+
+const exists = (base: string, rel: string) =>
+  fs
+    .stat(path.join(base, rel))
+    .then(() => true)
+    .catch(() => false)
+
+type Result = { code: number; out: string }
+
+const runImport = async (args: string[]): Promise<Result> => {
+  const fullArgs = args.includes("--allowlist") ? args : [...args, "--allowlist", allowlist]
+  try {
+    const { stdout, stderr } = await exec(tsx, [script, ...fullArgs], {
+      cwd: repoRoot,
+      maxBuffer: 16 * 1024 * 1024,
+    })
+    return { code: 0, out: stdout + stderr }
+  } catch (error) {
+    const e = error as { code?: number; stdout?: string; stderr?: string }
+    return { code: e.code ?? -1, out: (e.stdout ?? "") + (e.stderr ?? "") }
+  }
+}
+
+const writeAllowlist = (entries: Array<{ path: string; tags?: string[] }>) =>
+  fs.writeFile(allowlist, JSON.stringify({ entries }, null, 2))
+
+const source = (summary: string, asOf: string, title: string, body: string) =>
+  [
+    "---",
+    "summary: " + summary,
+    "aliases: [sample-alias]",
+    "kind: entry",
+    "as_of: " + asOf,
+    "---",
+    "",
+    ...(title ? ["# " + title, ""] : []),
+    body,
+  ].join("\n")
+
+const parseFrontmatter = (text: string) => {
+  const match = text.match(/^---\n([\s\S]*?)\n---\n/)
+  assert.ok(match, "缺 frontmatter")
+  return {
+    fm: parseYaml(match![1]) as Record<string, unknown>,
+    body: text.slice(match![0].length),
+  }
+}
+
+const reset = async () => {
+  await fs.rm(root, { recursive: true, force: true })
+  await fs.mkdir(kb, { recursive: true })
+}
+
+describe("KB 导出脚本：白名单快照进花园库", () => {
+  test("补齐站点四字段：summary→description、as_of→date、H1→title、带默认标签", async () => {
+    await reset()
+    await put(
+      kb,
+      "主题/样本条目.md",
+      source("用样本演示导出", "2026-11-21", "样本条目", "正文保留。\n\n## 相关\n\n- [[另一条]]\n"),
+    )
+    await put(kb, "主题/未批准.md", source("没进白名单", "2026-11-21", "未批准", "不该出现。\n"))
+    await writeAllowlist([{ path: "主题/样本条目.md", tags: ["演示"] }])
+
+    const result = await runImport(["--kb", kb, "--to", dest])
+    assert.equal(result.code, 0, result.out)
+    assert.equal(await exists(dest, "主题/未批准.md"), false, "不在白名单的条目不该被复制")
+
+    const text = await read(dest, "主题/样本条目.md")
+    const { fm, body } = parseFrontmatter(text)
+    assert.equal(fm.publish, true)
+    assert.equal(fm.title, "样本条目")
+    assert.equal(fm.description, "用样本演示导出")
+    assert.equal(String(fm.date), "2026-11-21")
+    assert.deepEqual(fm.tags, ["kb", "演示"])
+    assert.equal(fm.aliases, undefined, "KB 的 aliases 用来召回，不该在站点生成跳转页")
+    assert.equal(fm.summary, undefined)
+    assert.equal(fm.kind, undefined)
+    assert.match(body, /正文保留。\n\n## 相关\n\n- \[\[另一条\]\]/, "正文应原样保留")
+  })
+
+  test("没有 H1 时 title 回退文件名并去掉序号前缀", async () => {
+    await reset()
+    await put(kb, "7无标题.md", source("没有一级标题的一条", "2026-12-01", "", "只有正文。\n"))
+    await writeAllowlist([{ path: "7无标题.md" }])
+
+    const result = await runImport(["--kb", kb, "--to", dest])
+    assert.equal(result.code, 0, result.out)
+    const { fm } = parseFrontmatter(await read(dest, "7无标题.md"))
+    assert.equal(fm.title, "无标题")
+    assert.deepEqual(fm.tags, ["kb"])
+  })
+
+  test("--check 检测漂移；重新导出更新；不在白名单的旧文件被清掉", async () => {
+    await reset()
+    await put(kb, "主题/条目.md", source("第一版摘要", "2026-11-21", "条目", "第一版正文。\n"))
+    await writeAllowlist([{ path: "主题/条目.md" }])
+
+    const first = await runImport(["--kb", kb, "--to", dest])
+    assert.equal(first.code, 0, first.out)
+    assert.equal((await runImport(["--kb", kb, "--to", dest, "--check"])).code, 0, "刚导完应无漂移")
+
+    await put(kb, "主题/条目.md", source("第二版摘要", "2026-12-01", "条目", "第二版正文。\n"))
+    const drift = await runImport(["--kb", kb, "--to", dest, "--check"])
+    assert.equal(drift.code, 1, "KB 改动后 --check 应报漂移：" + drift.out)
+    assert.match(await read(dest, "主题/条目.md"), /第一版正文/, "--check 不该写文件")
+
+    const second = await runImport(["--kb", kb, "--to", dest])
+    assert.equal(second.code, 0, second.out)
+    const updated = await read(dest, "主题/条目.md")
+    assert.match(updated, /第二版正文/)
+    assert.match(updated, /第二版摘要/)
+
+    await put(dest, "旧条目.md", "旧内容\n")
+    const stale = await runImport(["--kb", kb, "--to", dest, "--check"])
+    assert.equal(stale.code, 1, "存在应收掉的旧文件时 --check 应报漂移：" + stale.out)
+    const cleaned = await runImport(["--kb", kb, "--to", dest])
+    assert.equal(cleaned.code, 0, cleaned.out)
+    assert.equal(await exists(dest, "旧条目.md"), false, "不在白名单的旧文件应被清掉")
+  })
+
+  test("--dry-run 只打印计划，不写文件", async () => {
+    await reset()
+    await put(kb, "主题/条目.md", source("摘要", "2026-11-21", "条目", "正文。\n"))
+    await writeAllowlist([{ path: "主题/条目.md" }])
+
+    const result = await runImport(["--kb", kb, "--to", dest, "--dry-run"])
+    assert.equal(result.code, 0, result.out)
+    assert.equal(await exists(dest, "主题/条目.md"), false)
+  })
+
+  test("敏感模式命中即失败，且一条都不写", async () => {
+    await reset()
+    await put(kb, "主题/干净.md", source("干净条目", "2026-11-21", "干净", "正文。\n"))
+    await put(
+      kb,
+      "主题/敏感.md",
+      source("带主机名", "2026-11-21", "敏感", "服务器 host-abcd1234.ts.net 的说明。\n"),
+    )
+    await writeAllowlist([{ path: "主题/干净.md" }, { path: "主题/敏感.md" }])
+
+    const result = await runImport(["--kb", kb, "--to", dest])
+    assert.equal(result.code, 3, "有敏感内容应以 3 退出：" + result.out)
+    assert.match(result.out, /主题\/敏感\.md/)
+    assert.match(result.out, /tailnet-host/)
+    assert.equal(await exists(dest, "主题/干净.md"), false, "闸门失败时不该写任何文件")
+  })
+
+  test("脱敏映射先于闸门：全局与按条目的替换都生效，禁用词仍会拦截", async () => {
+    await reset()
+    const sensitive = () =>
+      source(
+        "带敏感信息",
+        "2026-11-21",
+        "敏感",
+        "服务器 host-abcd1234.ts.net，联系 alice@qq.com。\n",
+      )
+    await put(kb, "主题/敏感.md", sensitive())
+    await writeAllowlist([{ path: "主题/敏感.md" }])
+    await fs.writeFile(
+      redactions,
+      JSON.stringify({
+        replacements: { "host-abcd1234.ts.net": "minihub.example.com" },
+        entries: { "主题/敏感.md": { "alice@qq.com": "contact@example.com" } },
+        forbid: ["内部代号甲"],
+      }),
+    )
+
+    const ok = await runImport(["--kb", kb, "--to", dest, "--redactions", redactions])
+    assert.equal(ok.code, 0, ok.out)
+    const text = await read(dest, "主题/敏感.md")
+    assert.match(text, /minihub\.example\.com/)
+    assert.match(text, /contact@example\.com/)
+    assert.doesNotMatch(text, /host-abcd1234\.ts\.net|alice@qq\.com/)
+
+    await put(
+      kb,
+      "主题/敏感.md",
+      source("带敏感信息", "2026-11-21", "敏感", "内部代号甲 的项目。\n"),
+    )
+    const blocked = await runImport(["--kb", kb, "--to", dest, "--redactions", redactions])
+    assert.equal(blocked.code, 3, blocked.out)
+    assert.match(blocked.out, /forbidden-term/)
+  })
+
+  test("用法与配置错误给出稳定退出码", async () => {
+    await reset()
+    await put(kb, "主题/条目.md", source("摘要", "2026-11-21", "条目", "正文。\n"))
+    await writeAllowlist([{ path: "主题/条目.md" }])
+
+    assert.equal((await runImport(["--to", dest])).code, 2, "缺 --kb 应退出 2")
+
+    await writeAllowlist([{ path: "../逃逸.md" }])
+    assert.equal((await runImport(["--kb", kb, "--to", dest])).code, 2, "路径越界应退出 2")
+
+    await writeAllowlist([{ path: "主题/不存在.md" }])
+    assert.equal(
+      (await runImport(["--kb", kb, "--to", dest])).code,
+      3,
+      "白名单指向不存在的文件应退出 3",
+    )
+
+    await put(kb, "主题/缺字段.md", "# 缺字段\n\n没有 frontmatter。\n")
+    await writeAllowlist([{ path: "主题/缺字段.md" }])
+    const missing = await runImport(["--kb", kb, "--to", dest])
+    assert.equal(missing.code, 3, missing.out)
+    assert.match(missing.out, /summary|as_of|frontmatter/i)
+  })
+})

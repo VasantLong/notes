@@ -45,6 +45,10 @@
    - 标签：`/tags/<标签>` 页写"此标签下有 N 条笔记"，N 对得上；
    - 别名：`aliases` 里每个名字都应有一个跳转页。
 
+## 从知识库导出可公开词条
+
+私有 KB 的公开词条不走手工晋升，走白名单导出：`scripts/import-kb.ts` 把 `scripts/kb-allowlist.json` 里的词条转换成四字段条目写入 `content/kb/`，并过敏感模式闸门。完整流程、脱敏配置与退出码见 [kb-export.md](kb-export.md)。`content/kb/` 是生成物，不要手改。
+
 ## 命令清单
 
 ```bash

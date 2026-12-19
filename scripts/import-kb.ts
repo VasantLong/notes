@@ -1,0 +1,373 @@
+#!/usr/bin/env tsx
+/**
+ * KB 导出脚本：把知识库白名单里的词条单向导出进花园库（content/kb/）。
+ *
+ * 用法：
+ *   npx tsx scripts/import-kb.ts --kb <knowledge-base 目录> [--to content/kb]
+ *     [--allowlist scripts/kb-allowlist.json] [--redactions <私密脱敏配置>]
+ *     [--check] [--dry-run]
+ *
+ * 设计：
+ * - content/kb/ 是生成物：只含白名单条目，重跑会更新变更并清掉不在白名单里的旧文件。
+ * - 先全量构建并过闸门，任一条失败则一条都不写（原子）。
+ * - 脱敏规则（真实字面值）只放在仓库外的私密文件里，不进公开仓；本脚本只带通用模式。
+ *
+ * 退出码：
+ *   0  导出成功；--check 时表示无漂移
+ *   1  --check 检测到漂移（待写入或待清理）
+ *   2  用法或配置错误（参数、白名单/脱敏 JSON 形状、路径越界）
+ *   3  内容错误（源文件缺失、字段不全、敏感模式命中）——不写任何文件
+ */
+import fs from "node:fs/promises"
+import path from "node:path"
+import matter from "gray-matter"
+import { format as formatMarkdown, resolveConfig } from "prettier"
+import { stringify as stringifyYaml } from "yaml"
+
+import { DESCRIPTION_MAX_LENGTH, validateEntry } from "../quartz/util/entry-contract"
+import {
+  applyRedactions,
+  formatViolations,
+  scanKbText,
+  validateRedactionConfig,
+  type KbRedactionConfig,
+  type RedactionRule,
+} from "../quartz/util/kb-redact"
+
+const DEFAULT_TAG = "kb"
+const DEFAULT_DEST = "content/kb"
+const DEFAULT_ALLOWLIST = "scripts/kb-allowlist.json"
+
+interface AllowlistEntry {
+  path: string
+  tags: string[]
+}
+
+interface ImportOptions {
+  kb: string
+  to: string
+  allowlist: string
+  redactions?: string
+  dryRun: boolean
+  check: boolean
+}
+
+interface PlannedWrite {
+  rel: string
+  text: string
+  changed: boolean
+}
+
+const parseArgs = (argv: string[]): ImportOptions | string => {
+  const options: ImportOptions = {
+    kb: "",
+    to: DEFAULT_DEST,
+    allowlist: DEFAULT_ALLOWLIST,
+    dryRun: false,
+    check: false,
+  }
+  for (let index = 0; index < argv.length; index++) {
+    const arg = argv[index]
+    const value = () => {
+      const next = argv[++index]
+      if (!next) throw new Error(arg + " 需要一个值")
+      return next
+    }
+    try {
+      switch (arg) {
+        case "--kb":
+          options.kb = value()
+          break
+        case "--to":
+          options.to = value()
+          break
+        case "--allowlist":
+          options.allowlist = value()
+          break
+        case "--redactions":
+          options.redactions = value()
+          break
+        case "--dry-run":
+          options.dryRun = true
+          break
+        case "--check":
+          options.check = true
+          break
+        case "--help":
+        case "-h":
+          return "help"
+        default:
+          return "未知参数 " + arg
+      }
+    } catch (error) {
+      return (error as Error).message
+    }
+  }
+  if (!options.kb) return "缺少 --kb"
+  return options
+}
+
+const normalizeEntryPath = (raw: string): string => {
+  if (typeof raw !== "string" || raw.trim() === "") {
+    throw new Error("白名单条目 path 必须是非空字符串")
+  }
+  const posix = raw.split("\\").join("/")
+  if (posix.startsWith("/") || /^[A-Za-z]:/.test(posix)) {
+    throw new Error("白名单 path 不能是绝对路径：" + raw)
+  }
+  const normalized = path.posix.normalize(posix)
+  if (normalized === ".." || normalized.startsWith("../") || normalized.split("/").includes("..")) {
+    throw new Error("白名单 path 不能越出知识库：" + raw)
+  }
+  if (!normalized.endsWith(".md")) throw new Error("白名单 path 必须是 .md 文件：" + raw)
+  return normalized
+}
+
+const loadAllowlist = async (file: string): Promise<AllowlistEntry[]> => {
+  const raw = JSON.parse(await fs.readFile(file, "utf8")) as unknown
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    throw new Error('白名单必须是 JSON 对象：{ "entries": [...] }')
+  }
+  const entriesRaw = (raw as Record<string, unknown>).entries
+  if (!Array.isArray(entriesRaw)) throw new Error("白名单缺 entries 数组")
+  const seen = new Set<string>()
+  const entries: AllowlistEntry[] = []
+  for (const item of entriesRaw) {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) {
+      throw new Error("白名单条目必须是对象")
+    }
+    const record = item as Record<string, unknown>
+    const rel = normalizeEntryPath(record.path as string)
+    if (seen.has(rel)) throw new Error("白名单条目重复：" + rel)
+    seen.add(rel)
+    const tagsRaw = record.tags === undefined ? [] : record.tags
+    if (
+      !Array.isArray(tagsRaw) ||
+      tagsRaw.some((tag) => typeof tag !== "string" || tag.trim() === "")
+    ) {
+      throw new Error("条目 tags 必须是非空字符串数组：" + rel)
+    }
+    entries.push({ path: rel, tags: (tagsRaw as string[]).map((tag) => tag.trim()) })
+  }
+  return entries
+}
+
+const loadRedactions = async (file?: string): Promise<KbRedactionConfig> => {
+  if (!file) return validateRedactionConfig({})
+  const raw = JSON.parse(await fs.readFile(file, "utf8")) as unknown
+  return validateRedactionConfig(raw)
+}
+
+const normalizeDate = (value: unknown, rel: string): string => {
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) throw new Error(rel + ": as_of 不是合法日期")
+    return value.toISOString().slice(0, 10)
+  }
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
+    throw new Error(rel + ": 缺 as_of（或不是 YYYY-MM-DD）")
+  }
+  const day = value.trim()
+  if (Number.isNaN(Date.parse(day + "T00:00:00Z"))) {
+    throw new Error(rel + ": as_of 不是合法日期：" + day)
+  }
+  return day
+}
+
+const titleFromBody = (body: string, rel: string): string => {
+  const heading = body.match(/^#\s+(.+?)\s*$/m)
+  if (heading) return heading[1].trim()
+  return path.basename(rel, ".md").replace(/^\d+/, "").trim()
+}
+
+const buildEntryText = async (rel: string, raw: string, tags: string[]): Promise<string> => {
+  if (!/^---\r?\n/.test(raw)) throw new Error(rel + ": 缺 frontmatter（需要 summary / as_of）")
+  const parsed = matter(raw)
+  const data = parsed.data as Record<string, unknown>
+
+  const summaryRaw =
+    typeof data.summary === "string" ? data.summary.replace(/\s+/g, " ").trim() : ""
+  if (!summaryRaw) throw new Error(rel + ": 缺 summary")
+  const summaryLength = [...summaryRaw].length
+  if (summaryLength > DESCRIPTION_MAX_LENGTH) {
+    throw new Error(
+      rel +
+        ": summary 有 " +
+        summaryLength +
+        " 字，超过 description 上限 " +
+        DESCRIPTION_MAX_LENGTH,
+    )
+  }
+
+  const body = parsed.content.replace(/^\n+/, "")
+  const title = titleFromBody(body, rel)
+  const date = normalizeDate(data.as_of, rel)
+  const allTags = Array.from(new Set([DEFAULT_TAG, ...tags])).filter((tag) => tag !== "")
+
+  const frontmatter = {
+    publish: true,
+    title,
+    description: summaryRaw,
+    date,
+    tags: allTags,
+  }
+  const contractViolations = validateEntry(frontmatter, rel.replace(/\.md$/i, ""))
+  if (contractViolations.length > 0) {
+    throw new Error(
+      rel +
+        ": 条目契约违规：" +
+        contractViolations.map((v) => v.field + " " + v.message).join("; "),
+    )
+  }
+
+  const front = stringifyYaml(frontmatter, { lineWidth: 0 }).trimEnd()
+  const rawText = "---\n" + front + "\n---\n\n" + (body.endsWith("\n") ? body : body + "\n")
+  const prettierOptions = await resolveConfig(rel)
+  return formatMarkdown(rawText, { ...prettierOptions, parser: "markdown" })
+}
+
+const readIfExists = (file: string): Promise<string | undefined> =>
+  fs.readFile(file, "utf8").catch(() => undefined)
+
+const listMarkdown = async (dir: string): Promise<string[]> => {
+  const out: string[] = []
+  const walk = async (current: string): Promise<void> => {
+    const items = await fs
+      .readdir(current, { withFileTypes: true, recursive: false })
+      .catch(() => null)
+    if (!items) return
+    for (const item of items) {
+      if (item.name.startsWith(".")) continue
+      const full = path.join(current, item.name)
+      if (item.isDirectory()) await walk(full)
+      else if (item.isFile() && item.name.toLowerCase().endsWith(".md")) {
+        out.push(path.relative(dir, full).split(path.sep).join("/"))
+      }
+    }
+  }
+  await walk(dir)
+  return out.sort()
+}
+
+export async function main(argv: string[]): Promise<number> {
+  const parsed = parseArgs(argv)
+  if (parsed === "help") {
+    process.stdout.write(
+      "用法: tsx scripts/import-kb.ts --kb <knowledge-base> [--to content/kb] [--allowlist scripts/kb-allowlist.json] [--redactions redactions.json] [--check] [--dry-run]\n",
+    )
+    return 0
+  }
+  if (typeof parsed === "string") {
+    process.stderr.write(parsed + "\n")
+    return 2
+  }
+
+  try {
+    await fs.access(parsed.kb)
+  } catch {
+    process.stderr.write("读不到知识库目录：" + parsed.kb + "\n")
+    return 2
+  }
+
+  let allowlist: AllowlistEntry[]
+  let redactions: KbRedactionConfig
+  try {
+    allowlist = await loadAllowlist(parsed.allowlist)
+    redactions = await loadRedactions(parsed.redactions)
+  } catch (error) {
+    process.stderr.write((error as Error).message + "\n")
+    return 2
+  }
+
+  const errors: string[] = []
+  const planned: PlannedWrite[] = []
+
+  for (const entry of allowlist) {
+    const rel = entry.path
+    const sourcePath = path.join(parsed.kb, rel)
+    let raw: string
+    try {
+      raw = await fs.readFile(sourcePath, "utf8")
+    } catch {
+      errors.push(rel + ": 知识库里找不到该文件（" + sourcePath + "）")
+      continue
+    }
+    if (raw.trim() === "") {
+      errors.push(rel + ": 空文件，不能导出")
+      continue
+    }
+
+    const rules: RedactionRule[] = [
+      ...Object.entries(redactions.replacements).map(([from, to]) => ({ from, to })),
+      ...Object.entries(redactions.entries[rel] ?? {}).map(([from, to]) => ({ from, to })),
+    ]
+    let text: string
+    try {
+      text = await buildEntryText(rel, applyRedactions(raw, rules), entry.tags)
+    } catch (error) {
+      errors.push((error as Error).message)
+      continue
+    }
+
+    const violations = scanKbText(text, { forbid: redactions.forbid })
+    if (violations.length > 0) {
+      errors.push(
+        rel + ": 敏感模式命中（先脱敏再重新导出）：\n" + formatViolations(violations).join("\n"),
+      )
+      continue
+    }
+
+    const target = path.join(parsed.to, rel)
+    const existing = await readIfExists(target)
+    planned.push({ rel, text, changed: existing !== text })
+  }
+
+  if (errors.length > 0) {
+    for (const error of errors) process.stderr.write("error " + error + "\n")
+    process.stderr.write("\n校验失败，未写入任何文件（" + errors.length + " 条错误）\n")
+    return 3
+  }
+
+  const allowedPaths = new Set(planned.map((item) => item.rel))
+  const existingFiles = await listMarkdown(parsed.to)
+  const stale = existingFiles.filter((rel) => !allowedPaths.has(rel))
+
+  const changed = planned.filter((item) => item.changed)
+  const unchanged = planned.filter((item) => !item.changed)
+  for (const item of unchanged) process.stdout.write("keep " + item.rel + "\n")
+  for (const item of changed) {
+    process.stdout.write(
+      (parsed.dryRun || parsed.check ? "plan write " : "write ") + item.rel + "\n",
+    )
+  }
+  for (const rel of stale) {
+    process.stdout.write((parsed.dryRun || parsed.check ? "plan remove " : "remove ") + rel + "\n")
+  }
+
+  process.stdout.write(
+    "\n待写入 " +
+      changed.length +
+      " 条；未变 " +
+      unchanged.length +
+      " 条；待清理 " +
+      stale.length +
+      " 条\n",
+  )
+
+  if (parsed.check) return changed.length + stale.length > 0 ? 1 : 0
+  if (parsed.dryRun) return 0
+
+  for (const item of changed) {
+    const target = path.join(parsed.to, item.rel)
+    await fs.mkdir(path.dirname(target), { recursive: true })
+    await fs.writeFile(target, item.text)
+  }
+  for (const rel of stale) {
+    await fs.rm(path.join(parsed.to, rel))
+  }
+
+  return 0
+}
+
+if (process.argv[1] && import.meta.url === "file://" + path.resolve(process.argv[1])) {
+  process.exit(await main(process.argv.slice(2)))
+}
