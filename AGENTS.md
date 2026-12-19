@@ -14,11 +14,12 @@
 ```bash
 npm run check:entries   # 条目四字段闸门，非 0 退出 = CI 会红
 npm test                # 全部产物级测试（串行，见下）
-npm run check           # tsc --noEmit + prettier --check + 界字典漂移校验
+npm run check           # tsc（quartz + scripts/test）+ prettier --check + 界字典漂移校验
 npm run gen:ui-dict     # 重生成 quartz/ui-i18n.generated.ts（改了 locales 或 overlay 后）
 npx tsx scripts/promote.ts --from <vault 目录> --to content/<主题> [--tag 标签]   # 批量晋升
+npx tsx scripts/import-kb.ts --kb ~/projects/pi-sync/knowledge-base [--redactions <私有配置>] [--check]  # KB 白名单导出（docs/kb-export.md）
 npx quartz build        # 只构建到 public/
-npx quartz build --serve  # 本地预览 :8080
+npx quartz build --serve  # 本地预览 :8080（被占用时加 --port 8088 --wsPort 3002）
 ```
 
 ## 硬规则
@@ -42,6 +43,7 @@ npx quartz build --serve  # 本地预览 :8080
 ## 提交
 
 - 分支 `feat/…` | `fix/…` | `test/…`；一个提交一件事；提交前 prettier 收敛。
+- 提交前先 `git fetch origin`，落后就 `git rebase origin/main`；功能改动先本地预览再提交。
 - 纯文档/内容改动也要跑 `npm run check:entries`（内容改了就跑）；代码改动跑 `npm test`。
 - Markdown 表格交给 `prettier --write`，本仓没有额外的表格探针。
 

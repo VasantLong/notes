@@ -11,10 +11,22 @@ notes 可以作为公开 GitHub 仓库的外置文档：仓库里只保留会随
 - 不要导出其他本机绝对路径（`/home/<user>/...`）：写成公开 URL 或仓库相对路径，必要时通过私密脱敏配置的 `replacements` 归一化；未登记的 `~/projects/github/...` 会被通用闸门拦截。
 - 导出目录按 GitHub 仓库名分文件夹：`content/kb/<repo>/<文件名>.md`，不保留 KB 的 `personal/`、`work/` 等内部分类。
 
+## 文件地图
+
+| 文件                                                                                   | 职责                                                                    |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `scripts/import-kb.ts`                                                                 | 白名单导出 CLI：校验、映射四字段、原子写入、清理旧文件、漂移 `--check`  |
+| `scripts/kb-allowlist.json`                                                            | 已批准公开的 KB 词条清单（`path` + `repo`/`to` + 可选 `tags`）          |
+| `quartz/util/kb-redact.ts`                                                             | 脱敏配置与通用敏感模式闸门（令牌、tailnet、邮箱、本机路径、IP、forbid） |
+| `quartz/util/kb-public-paths.ts`                                                       | 公开 GitHub 仓本机路径归一化为 `/blob` 或 `/tree` URL                   |
+| `test/kb-redact.test.ts` / `test/kb-import.test.ts` / `test/kb-content-safety.test.ts` | 闸门、导出 CLI 与 `content/kb` 产物安全/契约测试                        |
+
+改动前先按上表定位到单个文件并读相关切片；`content/kb/` 是产物，不要整目录通读。
+
 ## 每周流程
 
 1. **维护白名单**：`scripts/kb-allowlist.json` 只放已批准公开的词条；新增/删除都改这里。
-2. **准备私密脱敏配置**（可选，但建议有）：放在公开仓之外，例如 `~/projects/pi-sync/.notes-kb-redactions.json`；需要转换公开 GitHub 仓本机路径时，在其中的 `githubRepos` 登记仓库根、GitHub URL 与 `ref`。没有配置文件时通用敏感模式闸门仍生效。
+2. **准备私密脱敏配置**（可选，但建议有）：放在公开仓之外，例如 `~/projects/pi-sync/.notes-kb-redactions.json`，并用私有仓的忽略规则挡住（pi-sync `.gitignore` 已含 `.notes-kb-*.json`，用 `git -C ~/projects/pi-sync check-ignore -v .notes-kb-redactions.json` 确认命中）。需要转换公开 GitHub 仓本机路径时，在其中的 `githubRepos` 登记仓库根、GitHub URL 与 `ref`。没有配置文件时通用敏感模式闸门仍生效。
 3. **导出**：
 
    ```bash
