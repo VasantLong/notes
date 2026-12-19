@@ -50,9 +50,9 @@ npm run check         # tsc + prettier + 字典漂移校验
 
 ## 站脚
 
-第一行左 `© YYYY Vasant Long`、右站点链接（GitHub / 博客 / 许可）；第二行小字许可声明（笔记 CC BY 4.0、代码 MIT、由 Quartz 构建）。
+第一行左 `© YYYY Vasant Long`、右站点链接（GitHub / 博客 / 许可）；第二行小字许可声明（笔记 CC BY-NC-SA 4.0、代码 MIT、由 Quartz 构建）。
 
-`@quartz-community/footer` 已从 `quartz.config.yaml` 摘掉：它的 `Created with Quartz vX © YYYY` 是硬编码，选项只能追加一行，拼不出标准两行站脚。站脚只在 `SiteFooter.tsx` 里渲染一处——别再挂插件，否则重复。frame 里必须 `const Footer = SiteFooter()` 先实例化，直接把构造函数当组件写会静默不渲染。
+`@quartz-community/footer` 已从 `quartz.config.yaml` 摘掉：它的默认版权文案是硬编码，选项只能追加一行，拼不出标准两行站脚。站脚只在 `SiteFooter.tsx` 里渲染一处——别再挂插件，否则重复。frame 里必须 `const Footer = SiteFooter()` 先实例化，直接把构造函数当组件写会静默不渲染。
 
 ## 排查
 

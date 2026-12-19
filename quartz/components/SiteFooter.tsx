@@ -9,7 +9,7 @@ import { FullSlug, joinSegments, pathToRoot } from "../util/path"
  * message 选项只能追加一行，拼不出标准的两行站脚。
  */
 const HOLDER = "Vasant Long"
-const CONTENT_LICENSE = "https://creativecommons.org/licenses/by/4.0/"
+const CONTENT_LICENSE = "https://creativecommons.org/licenses/by-nc-sa/4.0/"
 const CODE_LICENSE = "https://github.com/VasantLong/notes/blob/main/LICENSE.txt"
 const BLOG_URL = "https://vasantlong.de5.net"
 const GITHUB_URL = "https://github.com/VasantLong"
@@ -52,7 +52,7 @@ const SiteFooter: QuartzComponent = ({ fileData }: QuartzComponentProps) => {
         <span data-ui-zh>
           除特别注明外，笔记内容以{" "}
           <a href={CONTENT_LICENSE} rel="license">
-            CC BY 4.0
+            CC BY-NC-SA 4.0
           </a>{" "}
           发布，站点代码以 <a href={CODE_LICENSE}>MIT</a> 发布；由{" "}
           <a href="https://quartz.jzhao.xyz/">Quartz</a> 构建。
@@ -60,7 +60,7 @@ const SiteFooter: QuartzComponent = ({ fileData }: QuartzComponentProps) => {
         <span data-ui-en lang="en">
           Unless otherwise noted, note content is licensed{" "}
           <a href={CONTENT_LICENSE} rel="license">
-            CC BY 4.0
+            CC BY-NC-SA 4.0
           </a>
           ; site code is <a href={CODE_LICENSE}>MIT</a>. Built with{" "}
           <a href="https://quartz.jzhao.xyz/">Quartz</a>.

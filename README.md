@@ -37,4 +37,4 @@ Longer operational runbooks (local setup, CI/deploy, UI language, KB export, pro
 
 ## License
 
-The **notes** are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — reuse and adapt them, just credit VasantLong and link back. The **site code** follows the MIT license in [LICENSE.txt](LICENSE.txt). Details: [the license page](https://notes.vasantlong.de5.net/license).
+The **notes** are licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) — reuse and adapt them non-commercially, with credit to VasantLong and a link back, and share adaptations under the same license. The **site code** follows the MIT license in [LICENSE.txt](LICENSE.txt). Details: [the license page](https://notes.vasantlong.de5.net/license).

@@ -23,7 +23,7 @@ describe("内容许可：页脚标注 + 许可条目", () => {
     for (const page of pages) {
       const html = artifacts.get(page)
       assert.ok(html, `真实产物缺 ${page}`)
-      assert.match(plainText(html!), /CC BY 4\.0/, `${page} 页脚没有 CC BY 4.0`)
+      assert.match(plainText(html!), /CC BY-NC-SA 4\.0/, `${page} 页脚没有 CC BY-NC-SA 4.0`)
 
       const link = anchors(html!).find((anchor) => {
         // 页脚 message 是原样 HTML：站点根绝对路径（/license）在浏览器里按站点根解析，
@@ -41,14 +41,14 @@ describe("内容许可：页脚标注 + 许可条目", () => {
     const html = artifacts.get("license.html")
     assert.ok(html, "缺 license.html")
     const text = plainText(html!)
-    assert.match(text, /CC BY 4\.0/, "许可条目应写明内容许可")
+    assert.match(text, /CC BY-NC-SA 4\.0/, "许可条目应写明内容许可")
     assert.match(text, /MIT/, "许可条目应写明代码许可")
   })
 
   test("中英 README 的许可口径一致", async () => {
     for (const rel of ["README.md", "README.zh-CN.md"]) {
       const text = await fs.readFile(path.join(repoRoot, rel), "utf8")
-      assert.match(text, /CC BY 4\.0/, `${rel} 应写明内容许可`)
+      assert.match(text, /CC BY-NC-SA 4\.0/, `${rel} 应写明内容许可`)
       assert.match(text, /MIT/, `${rel} 应写明代码许可`)
     }
   })

@@ -83,8 +83,8 @@ describe("界面语言层与站脚：产物契约", () => {
       assert.match(html, /© \d{4} Vasant Long/, `${page} 缺版权行`)
       assert.match(
         html,
-        /https:\/\/creativecommons\.org\/licenses\/by\/4\.0\//,
-        `${page} 的站脚没链到 CC BY 4.0`,
+        /https:\/\/creativecommons\.org\/licenses\/by-nc-sa\/4\.0\//,
+        `${page} 的站脚没链到 CC BY-NC-SA 4.0`,
       )
       assert.match(html, /blob\/main\/LICENSE\.txt/, `${page} 的站脚没链到代码许可`)
       assert.match(html, /data-ui-zh/, `${page} 的站脚缺中文文案`)

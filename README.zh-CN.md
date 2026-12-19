@@ -37,4 +37,4 @@
 
 ## 许可
 
-**笔记内容**按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hans) 许可：转载、改编、商用都可以，注明作者 VasantLong 并链回原页面即可。**站点代码**沿用 [LICENSE.txt](LICENSE.txt) 的 MIT 许可。细则见[许可条目](https://notes.vasantlong.de5.net/license)。
+**笔记内容**按 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans) 许可：转载、改编都可以，需注明作者 VasantLong 并链回原页面，改编作品以相同许可发布，且不得商用。**站点代码**沿用 [LICENSE.txt](LICENSE.txt) 的 MIT 许可。细则见[许可条目](https://notes.vasantlong.de5.net/license)。
