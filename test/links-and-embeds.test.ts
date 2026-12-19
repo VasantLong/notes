@@ -12,6 +12,7 @@ import {
   tmpDir,
 } from "./helpers/build"
 import { anchors, anchorFor, resolveHref, withoutAnchor } from "./helpers/html"
+import type { Anchor } from "./helpers/html"
 
 const fixtureRoot = path.join(tmpDir, "links-and-embeds")
 const vault = path.join(fixtureRoot, "content")

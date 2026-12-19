@@ -86,12 +86,13 @@ describe("CI：推 main 就上线", () => {
     assert.equal(checkout.with?.["fetch-depth"], 0, "浅克隆会让所有条目回落 mtime")
   })
 
-  test("步骤次序固定：装依赖 → 装插件 → 字段校验 → 构建 → 上传 → 部署", async () => {
+  test("步骤次序固定：装依赖 → 装插件 → 静态检查 → 字段校验 → 构建 → 上传 → 部署", async () => {
     const wf = await loadWorkflow()
     const steps = wf.jobs.build.steps
 
     const npmCi = indexOfStep(steps, (_s, label) => /^npm ci\b/.test(label))
     const installPlugins = indexOfStep(steps, (_s, label) => /plugin install/.test(label))
+    const staticCheck = indexOfStep(steps, (_s, label) => label === "npm run check")
     const validate = indexOfStep(steps, (_s, label) => label.includes("check:entries"))
     const build = indexOfStep(steps, (_s, label) => /quartz build/.test(label))
     const upload = indexOfStep(steps, (step) =>
@@ -101,6 +102,7 @@ describe("CI：推 main 就上线", () => {
     for (const [name, index] of Object.entries({
       npmCi,
       installPlugins,
+      staticCheck,
       validate,
       build,
       upload,
@@ -108,7 +110,8 @@ describe("CI：推 main 就上线", () => {
       assert.ok(index >= 0, "缺步骤 " + name)
     }
     assert.ok(npmCi < installPlugins, "先装依赖再装插件")
-    assert.ok(installPlugins < validate, "插件装好才校验")
+    assert.ok(installPlugins < staticCheck, "插件装好才跑静态检查")
+    assert.ok(staticCheck < validate, "静态检查必须在字段校验之前")
     assert.ok(validate < build, "字段校验必须在构建之前：坏条目进不了产物")
     assert.ok(build < upload, "构建产物才能上传")
 
@@ -132,8 +135,11 @@ describe("CI：推 main 就上线", () => {
       assert.notEqual(step["continue-on-error"], true, stepLabel(step) + " 不允许吞错误")
     }
     const validate = stepMatching(steps, (_s, label) => label.includes("check:entries"))
-    assert.ok(!validate.run?.includes("|| true"), "校验步骤不允许 || true")
-    assert.ok(!validate.run?.includes("|| exit 0"), "校验步骤不允许 || exit 0")
+    const staticCheck = stepMatching(steps, (_s, label) => label === "npm run check")
+    for (const critical of [staticCheck, validate]) {
+      assert.ok(!critical.run?.includes("|| true"), stepLabel(critical) + " 不允许 || true")
+      assert.ok(!critical.run?.includes("|| exit 0"), stepLabel(critical) + " 不允许 || exit 0")
+    }
     for (const step of steps) {
       assert.equal(
         (step as { if?: unknown }).if,

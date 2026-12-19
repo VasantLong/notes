@@ -4,8 +4,8 @@
 # 所以手工触发 = "只建不部署"，用来单独验证构建段（Pages 还没开通时尤其有用）。
 # 注意 GitHub 只允许对默认分支上的 workflow 发起 dispatch——合进 main 之前拉不动。
 #
-# 次序是契约：装依赖 → 装插件 → 字段校验 → 构建 → 上传产物 → 部署。
-# 字段校验在建之前，坏条目进不了产物，也就不会被部署。
+# 次序是契约：装依赖 → 装插件 → 静态检查 → 字段校验 → 构建 → 上传产物 → 部署。
+# 静态检查与字段校验都在构建之前，坏代码或坏条目进不了产物，也就不会被部署。
 name: Deploy garden site
 
 on:
@@ -71,7 +71,11 @@ jobs:
       - name: Install plugins
         run: npx quartz plugin install
 
-      # 闸门第二道：本地能绕过，这里绕不过。非 0 退出 → workflow 失败 → 不部署。
+      # 静态检查与本地同一把尺：类型检查（quartz + scripts/test）、格式、界面字典漂移。
+      - name: Run static checks
+        run: npm run check
+
+      # 字段校验：本地能绕过，这里绕不过。非 0 退出 → workflow 失败 → 不部署。
       - name: Validate entry contract
         run: npm run check:entries
 

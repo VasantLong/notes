@@ -14,7 +14,7 @@
   "scripts": {
     "quartz": "./quartz/bootstrap-cli.mjs",
     "docs": "npx quartz build --serve -d docs",
-    "check": "tsc --noEmit && npx prettier . --check && tsx scripts/gen-ui-dict.ts --check",
+    "check": "tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json && npx prettier . --check && tsx scripts/gen-ui-dict.ts --check",
     "format": "npx prettier . --write",
     "test": "tsx --test --test-concurrency=1 \"test/**/*.test.ts\"",
     "test:quartz": "tsx --test \"quartz/**/*.test.ts\"",

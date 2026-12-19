@@ -18,8 +18,8 @@ npx quartz plugin install     # 插件进 .quartz/plugins，版本由 quartz.loc
 npm run check:entries   # 条目四字段闸门（publish/title/description/date），违约即非 0 退出
 npm test                # 全部产物级测试，串行
 npm run test:quartz     # vendored Quartz 自己的单测（可选，CI 不跑）
-npm run check           # tsc --noEmit + prettier --check
-npx quartz build --serve   # 本地预览 http://localhost:8080
+npm run check           # tsc（quartz + scripts/test）+ prettier --check + 界面字典漂移校验
+npx quartz build --serve   # 本地预览 http://localhost:8080（被占用时加 --port 8088 --wsPort 3002）
 npx quartz build           # 只构建到 public/
 ```
 
@@ -29,7 +29,9 @@ npx quartz build           # 只构建到 public/
 
 ## CI 与部署
 
-`.github/workflows/deploy.yml`：push main / PR / 手工触发都跑同一条链——装依赖 → 装插件 → 字段校验 → 测试 → 构建 → 上传产物；**只有 push 到 main 才部署**（`deploy` job 的 `if` 同时检查 `event_name == 'push'` 与 `ref == 'refs/heads/main'`）。手工触发等于"只建不部署"。
+`.github/workflows/deploy.yml`：push main / PR / 手工触发都跑同一条链——装依赖 → 装插件 → 静态检查 → 字段校验 → 测试 → 构建 → 上传产物；**只有 push 到 main 才部署**（`deploy` job 的 `if` 同时检查 `event_name == 'push'` 与 `ref == 'refs/heads/main'`）。手工触发等于"只建不部署"。
+
+- 静态检查 `npm run check` 与本地同一条命令：类型检查（quartz + scripts/test）、prettier 格式、界面字典漂移；在字段校验之前失败。
 
 - 缓存两级，key 都取锁文件哈希：npm 缓存（`package-lock.json` + `.node-version`）、插件目录 `.quartz/plugins`（`package-lock.json` + `quartz.lock.json` + `quartz.config.yaml`）。锁文件一变就是一把新钥匙。
 - `checkout` 取全量历史（`fetch-depth: 0`）：条目日期仍由 frontmatter 的 `date` 决定，全量历史是将来放开必填时的前提。
