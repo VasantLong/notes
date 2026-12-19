@@ -15,7 +15,7 @@ This is not a blog: there is no timeline. Every page is an **entry** — one ide
 
 ## Writing
 
-Write in Obsidian, then promote the note: copy it into `content/` and give it `publish: true`, `title`, `description` (≤ 80 characters) and `date`. The whole procedure — what happens to unfinished notes, how to verify the result — is in [docs/content.md](docs/content.md).
+Write in Obsidian, then promote the note: copy it into `content/` and give it `publish: true`, `title`, `description` (≤ 80 characters) and `date`. `scripts/promote.ts` fills the mechanical fields; `npm run check:entries` fails if any required field is missing.
 
 ## Contributing
 
@@ -24,16 +24,16 @@ Working in this repository as an agent? Read [AGENTS.md](AGENTS.md) first.
 
 ## Documentation
 
-| What                                               | Where                                                        |
-| -------------------------------------------------- | ------------------------------------------------------------ |
-| Vocabulary: entry, promotion, publish states       | [CONTEXT.md](CONTEXT.md)                                     |
-| Writing and promoting content                      | [docs/content.md](docs/content.md)                           |
-| Local setup, tests, CI, deploy, domain, rollback   | [docs/deploy.md](docs/deploy.md)                             |
-| UI language switch (中/EN) and site footer         | [docs/ui-and-footer.md](docs/ui-and-footer.md)               |
-| Exporting public entries from the private KB       | [docs/kb-export.md](docs/kb-export.md)                       |
-| Known limitations and hard constraints             | [DEGRADATIONS.md](DEGRADATIONS.md)                           |
-| Site spec: 39 stories, plugin contract, test seams | [.scratch/garden-site/spec.md](.scratch/garden-site/spec.md) |
-| Implementation tickets                             | [.scratch/garden-site/issues/](.scratch/garden-site/issues)  |
+| What                                             | Where                                      |
+| ------------------------------------------------ | ------------------------------------------ |
+| Vocabulary: entry, promotion, publish states     | [CONTEXT.md](CONTEXT.md)                   |
+| Agent rules and hard constraints                 | [AGENTS.md](AGENTS.md)                     |
+| Coding standards and review criteria             | [CODING_STANDARDS.md](CODING_STANDARDS.md) |
+| Known limitations and hard constraints           | [DEGRADATIONS.md](DEGRADATIONS.md)         |
+| Agent docs: domain, issue tracker, triage labels | [docs/agents/](docs/agents/)               |
+| Architecture decisions                           | [docs/adr/](docs/adr/)                     |
+
+Longer operational runbooks (local setup, CI/deploy, UI language, KB export, promotion pitfalls) are maintained in the private knowledge base; this repository keeps only the rules contributors and agents need.
 
 ## License
 

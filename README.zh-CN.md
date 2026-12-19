@@ -15,7 +15,7 @@
 
 ## 怎么写
 
-在 Obsidian 里写，然后「晋升」：复制进 `content/`，补上 `publish: true`、`title`、`description`（≤80 字）、`date`。完整流程——没写完的笔记怎么处理、结果怎么验——见 [docs/content.md](docs/content.md)。
+在 Obsidian 里写，然后「晋升」：复制进 `content/`，补上 `publish: true`、`title`、`description`（≤80 字）、`date`。机械字段交给 `scripts/promote.ts`；缺项时 `npm run check:entries` 非 0 退出。
 
 ## 参与
 
@@ -24,16 +24,16 @@
 
 ## 文档
 
-| 内容                                     | 位置                                                         |
-| ---------------------------------------- | ------------------------------------------------------------ |
-| 词汇表：条目、晋升、发布态               | [CONTEXT.md](CONTEXT.md)                                     |
-| 写作与晋升流程                           | [docs/content.md](docs/content.md)                           |
-| 本地搭建、测试、CI、部署、域名、回滚     | [docs/deploy.md](docs/deploy.md)                             |
-| 界面中英切换与站脚                       | [docs/ui-and-footer.md](docs/ui-and-footer.md)               |
-| 从私有 KB 导出可公开词条（白名单、脱敏） | [docs/kb-export.md](docs/kb-export.md)                       |
-| 已知降级与硬约束                         | [DEGRADATIONS.md](DEGRADATIONS.md)                           |
-| 站点规格：39 条故事、插件契约、测试接缝  | [.scratch/garden-site/spec.md](.scratch/garden-site/spec.md) |
-| 实现票据                                 | [.scratch/garden-site/issues/](.scratch/garden-site/issues)  |
+| 内容                                  | 位置                                       |
+| ------------------------------------- | ------------------------------------------ |
+| 词汇表：条目、晋升、发布态            | [CONTEXT.md](CONTEXT.md)                   |
+| Agent 规则与硬约束                    | [AGENTS.md](AGENTS.md)                     |
+| 编码标准与评审判据                    | [CODING_STANDARDS.md](CODING_STANDARDS.md) |
+| 已知降级与硬约束                      | [DEGRADATIONS.md](DEGRADATIONS.md)         |
+| Agent 文档：领域、issue tracker、标签 | [docs/agents/](docs/agents/)               |
+| 架构决策                              | [docs/adr/](docs/adr/)                     |
+
+较长的运维手册（本地搭建、CI/部署、界面语言、KB 导出、晋升踩坑）维护在私有知识库；本仓只保留贡献者与 agent 需要的规则。
 
 ## 许可
 

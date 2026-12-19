@@ -7,7 +7,25 @@
 - `content/` 是花园库：**里面的一切都假定读者会看到**，没标 `publish: true` 的笔记在站点上不存在（不是被隐藏）。
 - `quartz/` 是 vendored 的 Quartz 5，允许就地改（已有补丁：`quartz/util/unpublished-links.ts`、`quartz/util/self-host.ts`、`quartz/components/scripts/explorer-expand.inline.ts`、界面双语 `quartz/components/UiLang.tsx` + `quartz/ui-i18n/`、站脚 `quartz/components/SiteFooter.tsx` 与 `quartz/components/frames/*.tsx` 的挂载点）。
 - 站点配置全在 `quartz.config.yaml`；插件来自 npm（`@quartz-community/*`），选项含义以 `node_modules/@quartz-community/*/dist/*.d.ts` 为准，README 不一定对。
-- `.scratch/garden-site/` 是规格与票据（spec + 14 张票）；`docs/` 是给人看的操作手册；`test/` 全是产物级测试（每个 fixture 真跑一次 `quartz build`）。
+- `docs/` 只放给人与 agent 的契约：`docs/agents/`（issue tracker / triage / domain 约定）与 `docs/adr/`（架构决策）；写作、构建部署、界面、KB 导出的运维细则外置在私有 KB `personal/数字花园/`。`test/` 全是产物级测试（每个 fixture 真跑一次 `quartz build`）。
+
+## Agent skills
+
+### Issue tracker
+
+票据 / 规格在本地 `.scratch/<feature-slug>/`（永不进 git）。见 `docs/agents/issue-tracker.md`。
+
+### Triage labels
+
+五角色规范字符串见 `docs/agents/triage-labels.md`。
+
+### Domain docs
+
+单上下文：根 `CONTEXT.md` + `docs/adr/`。见 `docs/agents/domain.md`。
+
+### Coding standards
+
+见 `CODING_STANDARDS.md`；机械项由 `npm run check`、`npm run check:entries`、`npm test` 执行。
 
 ## 命令
 
@@ -17,7 +35,7 @@ npm test                # 全部产物级测试（串行，见下）
 npm run check           # tsc（quartz + scripts/test）+ prettier --check + 界字典漂移校验
 npm run gen:ui-dict     # 重生成 quartz/ui-i18n.generated.ts（改了 locales 或 overlay 后）
 npx tsx scripts/promote.ts --from <vault 目录> --to content/<主题> [--tag 标签]   # 批量晋升
-npx tsx scripts/import-kb.ts --kb ~/projects/pi-sync/knowledge-base [--redactions <私有配置>] [--check]  # KB 白名单导出（docs/kb-export.md）
+npx tsx scripts/import-kb.ts --kb ~/projects/pi-sync/knowledge-base [--redactions <私有配置>] [--check]  # KB 白名单导出（细则见私有 KB personal/数字花园/kb公开导出与脱敏闸门.md）
 npx quartz build        # 只构建到 public/
 npx quartz build --serve  # 本地预览 :8080（被占用时加 --port 8088 --wsPort 3002）
 ```
@@ -25,20 +43,20 @@ npx quartz build --serve  # 本地预览 :8080（被占用时加 --port 8088 --w
 ## 硬规则
 
 1. **条目四字段**：`publish: true`（布尔真）/ `title` / `description`（≤80 字）/ `date`。缺项 `check:entries` 非 0。
-2. **晋升用 `scripts/promote.ts`**，不要手抄 frontmatter；改内容前读 `docs/content.md`，改站点/CI/域名前读 `docs/deploy.md`。降级与硬约束在 `DEGRADATIONS.md`。
-3. **`tmp/` 已 gitignore**：不能当 `-d` 输入（Quartz 输入 glob 遵守 gitignore，会报 `Found 0 input files`）；临时 fixture 放 `.scratch/`。
-4. **`npm test` 必须串行**（脚本已带 `--test-concurrency=1`）：并行会因共享 `quartz/.quartz-cache/transpiled-build.mjs` 偶发 `buildQuartz is not a function`。
+2. **晋升用 `scripts/promote.ts`**，不要手抄 frontmatter；写作/晋升细则见私有 KB `personal/数字花园/obsidian笔记晋升条目契约.md`，构建/测试/部署见同目录 `notes构建测试与部署.md`。降级与硬约束在 `DEGRADATIONS.md`。
+3. **临时文件不进仓库**：临时产物写 `~/tmp/notes/`（一次性输出可放 `/tmp`），仓库内不建 `tmp/`；可复跑的测试脚本放 `test/`。`quartz build -d` 的输入不能是被 `.gitignore` 忽略的目录（Quartz 输入 glob 遵守 gitignore，会报 `Found 0 input files`），临时 fixture 放仓库外（`~/tmp/notes/` 或 `/tmp`）。
+4. **`npm test` 必须串行**（脚本已带 `--test-concurrency=1`）；并行失败原因见 `DEGRADATIONS.md`。
 5. **断言落在产物上**，不断言 HTML 结构细节与插件内部函数名；日志只是线索，不是证据。
 6. **产物不许请求第三方域名**（KaTeX / d3 / pixi / mermaid 全在 `quartz/static/vendor/`）；新增这类资源要同步 `quartz/util/self-host.ts` 的映射与 `scripts/vendor-third-party.sh`。
 7. **部署只认 push 到 main**：PR 与手工触发只建不部署；回滚 = `git revert` + push。
 8. **晋升后要交代断链**：构建诊断里的 `N links … not on the site` 不算失败，但必须在提交说明或 PR 里写清楚是哪几条。
 9. **空笔记不晋升**：0 字节文件只会留一条断链。
 10. **探索树默认展开是本站补丁**：上游 explorer 的 `folderDefaultState` 只写 `data-collapsed` 属性、客户端不读；不要以为改配置就能生效。
-11. **界面字典是生成物**：`quartz/ui-i18n.generated.ts` 由 `npm run gen:ui-dict` 从 `quartz/i18n/locales` + `quartz/ui-i18n/overlay.ts` 生成，手改会被 `npm run check` 的 `--check` 抓住。插件自带词表里有、核心表里没有的串写进 `overlay.ts`。机制与排查见 `docs/ui-and-footer.md`。
+11. **界面字典是生成物**：`quartz/ui-i18n.generated.ts` 由 `npm run gen:ui-dict` 从 `quartz/i18n/locales` + `quartz/ui-i18n/overlay.ts` 生成，手改会被 `npm run check` 的 `--check` 抓住。插件自带词表里有、核心表里没有的串写进 `overlay.ts`。机制与排查见私有 KB `personal/数字花园/notes界面双语与站脚.md`。
 12. **页脚只有一处**：`SiteFooter.tsx` 在 frame 里渲染；`@quartz-community/footer` 已从配置摘掉，别再加回来（会重复渲染）。frame 里必须 `const Footer = SiteFooter()` 先实例化，直接把构造函数当组件写会静默不渲染。
 13. **站名与标签**：`pageTitle`、页面标题、博客导航一律大写 `Notes`，标签名与域名小写 `notes`；「花园」只作比喻（digital garden 的形态说明），不作站名、菜单名或标签名——比喻出处写在首页与 `content/这座花园是什么.md`。
-14. **`static/contentIndex.json` 有 10 分钟缓存**：部署后导航（探索/图谱/搜索）可能仍是旧的，先硬刷新再判断是不是构建问题。
-15. **`content/kb/` 是私有 KB 的白名单导出快照（生成物）**：只通过 `scripts/import-kb.ts` 更新，不手改 `content/kb/` 下的文件；白名单在 `scripts/kb-allowlist.json`，按 `repo` 导出到 `content/kb/<repo>/`，私密脱敏配置不进公开仓。notes 可作为公开仓库的外置文档；公开 GitHub URL 可直接用，公开 GitHub 仓的本机路径在私密配置 `githubRepos` 登记后自动转 GitHub URL，其他本机绝对路径要归一化。流程、脱敏规则与退出码见 `docs/kb-export.md`。
+14. **`static/contentIndex.json` 有 10 分钟缓存**：部署后导航（探索/图谱/搜索）可能仍是旧的，先硬刷新再判断是不是构建问题；原因见 `DEGRADATIONS.md`。
+15. **`content/kb/` 是私有 KB 的白名单导出快照（生成物）**：只通过 `scripts/import-kb.ts` 更新，不手改 `content/kb/` 下的文件；白名单在 `scripts/kb-allowlist.json`，按 `repo` 导出到 `content/kb/<repo>/`，私密脱敏配置不进公开仓。notes 可作为公开仓库的外置文档；公开 GitHub URL 可直接用，公开 GitHub 仓的本机路径在私密配置 `githubRepos` 登记后自动转 GitHub URL，其他本机绝对路径要归一化。流程、脱敏规则与退出码见私有 KB `personal/数字花园/kb公开导出与脱敏闸门.md`。
 
 ## 提交
 
