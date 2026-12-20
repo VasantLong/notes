@@ -123,7 +123,11 @@ const repoUrlFor = async (candidate: Candidate): Promise<string> => {
   }
   const ignored = await runGit(rootReal, ["check-ignore", "-q", "--no-index", "--", candidate.rel])
   if (ignored.code === 0) {
-    throw new Error("路径被公开仓 .gitignore 忽略，不能转成 GitHub 地址：" + candidate.rel)
+    throw new Error(
+      "路径被公开仓 .gitignore 忽略，不能转成 GitHub 地址：" +
+        candidate.rel +
+        "（命令示例可改用 $HOME/... 或 shell 变量避免归一化）",
+    )
   }
   if (ignored.code !== 1) {
     throw new Error(
@@ -139,7 +143,11 @@ const repoUrlFor = async (candidate: Candidate): Promise<string> => {
   } else {
     const dir = await runGit(rootReal, ["ls-files", "--", candidate.rel])
     if (dir.code !== 0 || dir.stdout.trim() === "") {
-      throw new Error("路径不在公开仓的跟踪文件中，不能转成 GitHub 地址：" + candidate.rel)
+      throw new Error(
+        "路径不在公开仓的跟踪文件中，不能转成 GitHub 地址：" +
+          candidate.rel +
+          "（命令示例可改用 $HOME/... 或 shell 变量避免归一化）",
+      )
     }
     kind = "tree"
   }

@@ -327,6 +327,7 @@ describe("KB 导出脚本：白名单快照进花园库", () => {
     const ignored = await runImport(["--kb", kb, "--to", dest, "--redactions", redactions])
     assert.equal(ignored.code, 3, ignored.out)
     assert.match(ignored.out, /gitignore|忽略/)
+    assert.match(ignored.out, /\$HOME/)
 
     await put(
       kb,
@@ -336,6 +337,7 @@ describe("KB 导出脚本：白名单快照进花园库", () => {
     const untracked = await runImport(["--kb", kb, "--to", dest, "--redactions", redactions])
     assert.equal(untracked.code, 3, untracked.out)
     assert.match(untracked.out, /跟踪/)
+    assert.match(untracked.out, /\$HOME/)
   })
 
   test("wikilink 目标必须随导出发布，否则整批失败且不写文件", async () => {
