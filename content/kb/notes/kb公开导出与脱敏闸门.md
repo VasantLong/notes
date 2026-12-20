@@ -2,7 +2,7 @@
 publish: true
 title: KB 公开导出与脱敏闸门
 description: KB 公开词条经白名单导出到 notes，脱敏闸门拦截敏感信息
-date: 2026-12-19
+date: 2026-12-20
 tags:
   - kb
   - notes
@@ -19,6 +19,7 @@ notes 可作为公开 GitHub 仓库的外置文档：仓库只保留会随代码
 
 - 公开 GitHub URL 可直接写；公开 GitHub 仓的本机路径在私密配置 `githubRepos` 登记后导出时自动转成 `/blob` 或 `/tree` URL（只转已跟踪且未被 gitignore 的路径，否则退出 3）。
 - 不要导出其他本机绝对路径（`/home/<user>/...`）：写成公开 URL 或仓库相对路径，必要时用私密配置 `replacements` 归一化；未登记的 `~/projects/github/<owner>/<repo>` 会被通用闸门拦截。
+- 命令示例里的本地产物路径（如 `node_modules`、`public/`）不要写成 `~/projects/github/<owner>/<repo>/...`：归一化会因 `.gitignore`/未跟踪退出 3；改用 `$HOME/projects/...` 或 shell 变量。
 - 导出目录按 GitHub 仓库名分文件夹 `content/kb/<repo>/<文件名>.md`，不保留 KB 的 `personal/`、`work/` 等内部分类。
 
 ## 文件地图
@@ -82,6 +83,11 @@ npx tsx scripts/import-kb.ts --kb ~/projects/pi-sync/knowledge-base --dry-run
 # 检查漂移（自动加载父目录 .notes-kb-redactions.json；显式 --redactions 优先）
 npx tsx scripts/import-kb.ts --kb ~/projects/pi-sync/knowledge-base --check
 ```
+
+## 附件与可读性表达
+
+- 导出只拷贝白名单内的 `.md`，**不拷贝附件**；通用脱敏闸门只扫文本，二进制图片会绕过。公开词条不要用截图表达：可读性用 `> [!failure]` / `[!danger]` / `[!warning]` callout 放报错原文，`mermaid` 画因果链（示例见 [quartz-插件升级产物回归](quartz-插件升级产物回归.md)）。
+- 确需图片先补管道：`import-kb.ts` 拷贝并映射引用附件、二进制人工脱敏、单图 ≤200 KB / 单条 ≤2–3 张；KB 侧放 `knowledge-base/assets/<词条slug>/`，正文用相对 md 链接 `![说明](../assets/…/x.png)`（`![[…]]` 会被 `E_WIKILINK_OUTSIDE` 拦）；`kb-lint` 已检查 `E_ORPHAN_ASSET` 与 `W_ASSET_SIZE`。
 
 ## 相关
 

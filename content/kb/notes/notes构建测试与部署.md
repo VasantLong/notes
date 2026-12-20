@@ -2,7 +2,7 @@
 publish: true
 title: notes 构建、测试与部署
 description: notes 仓的本地校验、CI 部署、域名证书与回滚
-date: 2026-12-19
+date: 2026-12-20
 tags:
   - kb
   - notes
@@ -86,6 +86,23 @@ curl -s -o /dev/null -w '%{http_code}\n' https://$HOST/no-such-page/   # 404
 ```
 
 证书在 Pages 各边缘 IP 逐个生效：刚签发时部分请求可能拿到 `*.github.io` 证书，等几分钟再试。
+
+## 回归现场记录与旧构建复现
+
+- 线上视觉/脚本回归**当场记录**浏览器控制台原文 + Chrome 版本（+ URL），写进日记或词条；旧构建回放只作事后保底。
+- 旧构建复现（前提当前 `package.json`/lock 与目标提交一致，可复用现有 `node_modules`）：
+
+```bash
+REPRO=~/tmp/notes/repro-<sha>
+git -C "$HOME/projects/github/notes" worktree add "$REPRO" <sha>
+cd "$REPRO" && ln -s "$HOME/projects/github/notes/node_modules" node_modules
+node quartz/bootstrap-cli.mjs build          # 约 2s
+python3 -m http.server 8188 -d public        # 另一个终端
+BH_HEADLESS=1 bh                             # new_tab("http://127.0.0.1:8188/")
+git -C "$HOME/projects/github/notes" worktree remove --force "$REPRO"
+```
+
+- 坑：Quartz 图谱按 `IntersectionObserver` 懒加载，headless 后台标签 `visibilityState=hidden` 时不触发；需 `Page.bringToFront()`/可见标签，或在旧构建页用相同 `src` + 旧 `integrity` 注入 `<script>`，用 `Log.enable` 抓 `Log.entryAdded` 的 Chromium SRI 原文。
 
 ## 站点侧硬规则
 
