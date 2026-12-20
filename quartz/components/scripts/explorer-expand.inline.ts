@@ -1,8 +1,16 @@
-// 上游 explorer 的 `folderDefaultState` 只写进容器的 `data-collapsed` 属性，客户端脚本并不读它：
-// 文件树在任何页面上都从「全部折叠」起步（例外是读者自己点开过、或当前条目就在那个目录里）。
-// 结果就是新读者在首页只看到一个目录名（比如「党团」），以为里面的条目不存在。
-// 这里补上默认展开：读者没有显式折叠过的目录一律展开；折叠状态仍由 explorer 自己记在
-// localStorage 的 fileTree 里，读者点一下就收起，下次访问按他保存的状态来。
+// 上游 explorer 的 `folderDefaultState` 只有「全折叠 / 全展开」两档、没有层数概念：
+// `collapsed` 时除了当前条目所在路径外都折叠（新读者在首页只看到目录名，以为里面没条目），
+// `open` 时所有层一起展开（目录一多侧栏就是一长条）。上游没提供层数选项，所以这里补：
+// 本站配置固定 `folderDefaultState: collapsed`，只有前 `EXPLORER_EXPAND_DEPTH` 层
+// （由构建时从 quartz.config.yaml 的 configuration.explorerExpandDepth 注入）的目录会被展开，
+// 0 = 默认全折叠（交给上游对当前路径的自动展开）；读者没有显式折叠过的目录按层数展开，
+// 折叠状态仍由 explorer 自己记在 localStorage 的 fileTree 里，读者点一下就收起，
+// 下次访问按他保存的状态来。
+
+import { shouldExpandFolder } from "../../util/explorer-expand"
+
+// 构建时由 quartz/plugins/emitters/componentResources.ts 在同一 IIFE 里注入
+declare const EXPLORER_EXPAND_DEPTH: number
 
 const SAVED_KEY = "fileTree"
 
@@ -20,6 +28,17 @@ const savedCollapseState = (): Map<string, boolean> => {
   }
 }
 
+// 目录节点逐层嵌套渲染：子目录的 .folder-container 在父目录的 .folder-outer > ul > li 里，
+// 而 .folder-container 与 .folder-outer 是同级兄弟（不在彼此的祖先链上）。
+// 所以数祖先里的 .folder-outer 才是层级；顶层目录为 0。
+const folderDepth = (container: HTMLElement, root: Element): number => {
+  let depth = 0
+  for (let el = container.parentElement; el && el !== root; el = el.parentElement) {
+    if (el.classList.contains("folder-outer")) depth++
+  }
+  return depth
+}
+
 const expandUnknownFolders = () => {
   const saved = savedCollapseState()
   for (const container of document.querySelectorAll<HTMLElement>(".explorer .folder-container")) {
@@ -27,8 +46,11 @@ const expandUnknownFolders = () => {
     const outer = container.nextElementSibling
     if (!outer || !outer.classList.contains("folder-outer")) continue
     container.dataset.explorerExpanded = "1"
-    // 读者收起过的目录保持收起，其余展开
-    if (saved.get(container.dataset.folderpath ?? "") === true) continue
+    const root = container.closest(".explorer")
+    if (!root) continue
+    const savedCollapsed = saved.get(container.dataset.folderpath ?? "") === true
+    if (!shouldExpandFolder(folderDepth(container, root), EXPLORER_EXPAND_DEPTH, savedCollapsed))
+      continue
     outer.classList.add("open")
   }
 }

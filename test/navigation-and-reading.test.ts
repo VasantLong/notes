@@ -284,13 +284,13 @@ describe("导航与阅读面：组件生成的站内链接", () => {
   })
 
   // 文件树的展开状态是客户端行为，产物里看不到渲染结果；这里只能钉住"补丁还在"：
-  // 上游 explorer 的 folderDefaultState 只写 data-collapsed 属性、客户端不读，默认永远折叠，
-  // 所以本站自带一段 afterDOM 脚本（quartz/components/scripts/explorer-expand.inline.ts）补默认展开。
-  test("文件树默认展开目录：自带脚本补上上游只写不读的 folderDefaultState", () => {
+  // 默认态交给上游（data-collapsed 属性声明折叠），按层数展开由自带 afterDOM 脚本
+  // （quartz/components/scripts/explorer-expand.inline.ts）按 configuration.explorerExpandDepth 决定。
+  test("文件树按层数默认展开：容器声明折叠，层数由自带脚本控制", () => {
     const html = artifacts.get("根条目.html") ?? ""
     const explorer = /<div[^>]*\bexplorer\b[^>]*>/.exec(html)?.[0]
     assert.ok(explorer, "页面里应有文件树容器")
-    assert.match(explorer!, /data-collapsed="open"/, "文件树容器的默认态应声明为展开")
+    assert.match(explorer!, /data-collapsed="collapsed"/, "文件树容器的默认态应声明为折叠")
 
     const code = scriptClosure("根条目.html", html)
       .map((src) => artifacts.get(src) ?? "")
@@ -298,6 +298,7 @@ describe("导航与阅读面：组件生成的站内链接", () => {
     assert.match(code, /\.explorer \.folder-container/, "缺「找出目录节点」的脚本")
     assert.match(code, /folder-outer/, "缺「把目录内容展开」的逻辑")
     assert.match(code, /fileTree/, "展开补丁应沿用 explorer 自己保存的折叠状态")
+    assert.match(code, /EXPLORER_EXPAND_DEPTH/, "展开补丁应按配置注入的层数上限工作")
   })
 
   test("侧栏图谱默认给当前条目两层邻居，全局图谱仍由右上角按钮打开", () => {

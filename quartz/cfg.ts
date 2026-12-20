@@ -69,6 +69,12 @@ export interface GlobalConfiguration {
   /** Whether to display Wikipedia-style popovers when hovering over links */
   enablePopovers: boolean
   /**
+   * Default expansion depth of the explorer file tree: 0 = all folded, 1 = top-level folders
+   * open, N = first N levels open, omitted = expand everything (legacy behavior). Folders the
+   * reader explicitly collapsed stay collapsed.
+   */
+  explorerExpandDepth?: number
+  /**
    * Fetch pages before their links are followed, so they open at once (works with and without
    * SPA routing). `viewport` (default): links on screen, while the browser is idle, and links
    * pointed at. `hover`: only links pointed at, focused or touched. `off`: never.

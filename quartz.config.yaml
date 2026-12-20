@@ -4,6 +4,8 @@ configuration:
   pageTitleSuffix: ""
   enableSPA: true
   enablePopovers: true
+  # 文件树默认展开层数：0 = 默认折叠（只保留上游对当前条目路径的自动展开），1 = 展开顶层目录，N = 前 N 层；省略 = 全部展开。
+  explorerExpandDepth: 0
   prefetch: viewport
   analytics: null
   locale: zh-CN
@@ -133,9 +135,10 @@ plugins:
   - source: "@quartz-community/explorer"
     enabled: true
     options:
-      # 默认展开目录、点目录名就是展开/收起：默认的「折叠 + 点名字跳目录页」会让读者
-      # 只看到一个目录名（如「党团」），点进去是空壳目录页，以为条目不存在。
-      folderDefaultState: open
+      # 默认折叠 + 点目录名就是展开/收起：上游按文件夹自身决定默认态（叶子根目录显示成
+      # 「党团」），深度由本站补丁的 explorerExpandDepth 控制（见 componentResources.ts）。
+      # folderDefaultState 必须是 collapsed，否则上游会把所有层都默认展开，补丁的层数上限失效。
+      folderDefaultState: collapsed
       folderClickBehavior: collapse
     layout:
       position: left

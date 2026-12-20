@@ -96,8 +96,14 @@ async function joinScripts(scripts: string[]): Promise<string> {
 function addGlobalPageResources(ctx: BuildCtx, componentResources: ComponentResources) {
   const cfg = ctx.cfg.configuration
 
-  // 文件树默认展开：上游 explorer 的 folderDefaultState 只写属性不消费，见脚本顶部注释
-  componentResources.afterDOMLoaded.push(explorerExpandScript)
+  // 文件树按层数默认展开：上游 explorer 只有全折叠/全展开，没有层数选项，见脚本顶部注释。
+  // 层数上限由 configuration.explorerExpandDepth 决定（0 = 默认折叠，省略 = 全部展开）。
+  const expandDepth = cfg.explorerExpandDepth
+  const depthLiteral =
+    typeof expandDepth === "number" && Number.isFinite(expandDepth) ? expandDepth : "Infinity"
+  componentResources.afterDOMLoaded.push(
+    `const EXPLORER_EXPAND_DEPTH = ${depthLiteral};\n${explorerExpandScript}`,
+  )
 
   // popovers
   if (cfg.enablePopovers) {
