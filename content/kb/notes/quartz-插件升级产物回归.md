@@ -18,7 +18,24 @@ notes 站在 2026-12-19 出现两处线上回归：关系图谱空白、每个�
 - **关系图谱空白**：页面 `.graph-container` 为空，浏览器里 `window.d3` 与 `window.PIXI` 均未定义。
 - **标题/列表前异常**：每个标题与嵌套列表前出现一个 24×24 的右三角 SVG；它是折叠指示器，不是标题的 `#` 锚点。
 
+> [!failure] 关系图谱空白时控制台报错（Chrome 160，a78721e 本地构建复现）
+>
+> ```text
+> Failed to find a valid digest in the 'integrity' attribute for resource 'https://notes.vasantlong.de5.net/static/vendor/pixi.min.js' with computed SHA-384 integrity 'fNsLLwH+DBTyOMFp+hmQYNw/Q/C/TxkYEJML/3rUAB2CsWnhdg5EmQTWFz1Oq4X9'. The resource has been blocked.
+> ```
+
 ## 根因
+
+```mermaid
+flowchart TD
+  U["非主版本插件升级 1004f06"] --> G["graph 1.1.2：内联脚本写死 CDN URL + SRI"]
+  G --> G1["localizeUrls 只换 URL、不换 SRI"]
+  G1 --> G2["pixi.min.js SRI 校验失败被浏览器拦截"]
+  G2 --> G3["window.PIXI 未定义 → 图谱空白"]
+  U --> O["obsidian-flavored-markdown 2.6.2：默认输出折叠指示器"]
+  O --> O1["foldHeadings / foldLists 默认关闭，未注入折叠 CSS"]
+  O1 --> O2["每个标题与嵌套列表前出现 24×24 三角"]
+```
 
 ### 1. 关系图谱：自托管改写漏掉 SRI 哈希
 
