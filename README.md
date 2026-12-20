@@ -8,7 +8,7 @@ This is not a blog: there is no timeline. Every page is an **entry** — one ide
 
 ## Reading the garden
 
-- The explorer on the left is the table of contents; folders are expanded by default.
+- The explorer on the left is the table of contents; folders start collapsed and expand when clicked.
 - `Cmd/Ctrl+K` searches. Chinese matches from the start of a word only — a known limitation.
 - Entries are grouped by tags; `/tags/` lists them all.
 - The graph on the right shows two hops around the current entry; the icon in its corner opens the whole garden.
