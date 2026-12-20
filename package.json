@@ -19,6 +19,7 @@
     "test": "tsx --test --test-concurrency=1 \"test/**/*.test.ts\"",
     "test:docs": "tsx --test --test-concurrency=1 test/docs-links.test.ts test/readme-bilingual.test.ts",
     "test:quartz": "tsx --test \"quartz/**/*.test.ts\"",
+    "check:explorer": "tsx scripts/check-explorer.ts",
     "profile": "0x -D prof ./quartz/bootstrap-cli.mjs build --concurrency=1",
     "install-plugins": "npx tsx ./quartz/plugins/loader/install-plugins.ts",
     "check:entries": "tsx scripts/check-entries.ts",
