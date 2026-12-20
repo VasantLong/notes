@@ -25,7 +25,10 @@ Single-context repo:
 ├── docs/adr/
 │   ├── 0001-garden-as-separate-site.md
 │   └── 0002-garden-vault-is-dedicated.md
-└── src/
+├── content/          # garden vault (published entries)
+├── quartz/           # vendored Quartz 5
+├── scripts/          # entry / KB-export / UI-dict tooling
+└── test/             # artifact-level tests
 ```
 
 ## Use the glossary's vocabulary

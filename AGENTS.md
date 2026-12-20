@@ -5,7 +5,7 @@
 ## 仓库形状
 
 - `content/` 是花园库：**里面的一切都假定读者会看到**，没标 `publish: true` 的笔记在站点上不存在（不是被隐藏）。
-- `quartz/` 是 vendored 的 Quartz 5，允许就地改（已有补丁：`quartz/util/unpublished-links.ts`、`quartz/util/self-host.ts`、`quartz/components/scripts/explorer-expand.inline.ts`、界面双语 `quartz/components/UiLang.tsx` + `quartz/ui-i18n/`、站脚 `quartz/components/SiteFooter.tsx` 与 `quartz/components/frames/*.tsx` 的挂载点）。
+- `quartz/` 是 vendored 的 Quartz 5，允许就地改（已有补丁：`quartz/util/unpublished-links.ts`、`quartz/util/self-host.ts`、`quartz/components/scripts/explorer-expand.inline.ts`、界面双语 `quartz/components/UiLang.tsx` + `quartz/ui-i18n/`、站脚 `quartz/components/SiteFooter.tsx` 与 `quartz/components/frames/*.tsx` 的挂载点）；新增补丁点要登记在这一行。
 - 站点配置全在 `quartz.config.yaml`；插件来自 npm（`@quartz-community/*`），选项含义以 `node_modules/@quartz-community/*/dist/*.d.ts` 为准，README 不一定对。
 - `docs/` 只放给人与 agent 的契约：`docs/agents/`（issue tracker / triage / domain 约定）与 `docs/adr/`（架构决策）；写作、构建部署、界面、KB 导出的运维细则外置在私有 KB `personal/数字花园/`。`test/` 全是产物级测试（每个 fixture 真跑一次 `quartz build`）。
 
@@ -25,7 +25,7 @@
 
 ### Coding standards
 
-见 `CODING_STANDARDS.md`；机械项由 `npm run check`、`npm run check:entries`、`npm test` 执行。
+评审判据与唯一 owner 指针表见 `CODING_STANDARDS.md`；机械项由 `npm run check`、`npm run check:entries`、`npm test` 执行。
 
 ## 命令
 
@@ -34,7 +34,7 @@ npm run check:entries   # 条目四字段闸门，非 0 退出 = CI 会红
 npm test                # 全部产物级测试（串行，见下）
 npm run check:explorer  # 探索树默认展开浏览器冒烟（可选；无 Chrome 时 SKIP）
 npm run test:docs       # 只跑文档校验（docs-links + readme-bilingual），改文档先跑这个
-npm run check           # tsc（quartz + scripts/test）+ prettier --check + 界字典漂移校验
+npm run check           # tsc（quartz + scripts/test）+ prettier --check + 界面字典漂移校验
 npm run gen:ui-dict     # 重生成 quartz/ui-i18n.generated.ts（改了 locales 或 overlay 后）
 npx tsx scripts/promote.ts --from <vault 目录> --to content/<主题> [--tag 标签]   # 批量晋升
 npx tsx scripts/import-kb.ts --kb ~/projects/pi-sync/knowledge-base [--redactions <私有配置>] [--check]  # KB 白名单导出；省略 --redactions 时自动读 KB 父目录 .notes-kb-redactions.json（细则见私有 KB personal/数字花园/kb公开导出与脱敏闸门.md）
@@ -56,15 +56,14 @@ npx quartz build --serve  # 本地预览 :8080（被占用时加 --port 8088 --w
 10. **探索树默认折叠是本站补丁**：上游 `folderDefaultState` 与本地 `explorerExpandDepth` 必须配对使用（改回 `open` 会让层数上限失效），行为与配置表见私有 KB `personal/数字花园/quartz-探索树默认展开.md`；改完跑 `npm run check:explorer`。
 11. **界面字典是生成物**：`quartz/ui-i18n.generated.ts` 由 `npm run gen:ui-dict` 从 `quartz/i18n/locales` + `quartz/ui-i18n/overlay.ts` 生成，手改会被 `npm run check` 的 `--check` 抓住。插件自带词表里有、核心表里没有的串写进 `overlay.ts`。机制与排查见私有 KB `personal/数字花园/notes界面双语与站脚.md`。
 12. **页脚只有一处**：`SiteFooter.tsx` 在 frame 里渲染；`@quartz-community/footer` 已从配置摘掉，别再加回来（会重复渲染）。frame 里必须 `const Footer = SiteFooter()` 先实例化，直接把构造函数当组件写会静默不渲染。
-13. **站名与标签**：`pageTitle`、页面标题、博客导航一律大写 `Notes`，标签名与域名小写 `notes`；「花园」只作比喻（digital garden 的形态说明），不作站名、菜单名或标签名——比喻出处写在首页与 `content/这座花园是什么.md`。
+13. **站名与标签**：按 `CONTEXT.md` 的 Notes 术语——站名/页面标题/博客导航大写 `Notes`，标签与域名小写 `notes`；「花园」只作比喻，不作站名、菜单名或标签名。
 14. **`static/contentIndex.json` 有 10 分钟缓存**：部署后导航（探索/图谱/搜索）可能仍是旧的，先硬刷新再判断是不是构建问题；原因见 `DEGRADATIONS.md`。
 15. **`content/kb/` 是私有 KB 的白名单导出快照（生成物）**：只通过 `scripts/import-kb.ts` 更新，不手改 `content/kb/` 下的文件；白名单在 `scripts/kb-allowlist.json`，按 `repo` 导出到 `content/kb/<repo>/`，私密脱敏配置不进公开仓。notes 可作为公开仓库的外置文档；公开 GitHub URL 可直接用，公开 GitHub 仓的本机路径在私密配置 `githubRepos` 登记后自动转 GitHub URL，其他本机绝对路径要归一化。流程、脱敏规则与退出码见私有 KB `personal/数字花园/kb公开导出与脱敏闸门.md`。
 
 ## 提交
 
-- 分支 `feat/…` | `fix/…` | `test/…`；一个提交一件事；提交前 prettier 收敛。
-- 提交前先 `git fetch origin`，落后就 `git rebase origin/main`；功能改动先本地预览再提交。
-- 纯文档/内容改动也要跑 `npm run check:entries`（内容改了就跑）；代码改动跑 `npm test`。
+- 全局提交纪律（分支命名、提交格式、fetch/rebase、prettier 收敛）见 `~/.pi/agent/AGENTS.md`。
+- 功能改动先本地预览再提交；纯文档/内容改动也要跑 `npm run check:entries`（内容改了就跑）；代码改动跑 `npm test`。
 - Markdown 表格交给 `prettier --write`，本仓没有额外的表格探针。
 
 ## 别做
@@ -72,5 +71,3 @@ npx quartz build --serve  # 本地预览 :8080（被占用时加 --port 8088 --w
 - 不要把 vault 里没定稿的笔记塞进 `content/` 图省事。
 - 不要在 `description` 里写"本文介绍……"这类空话；它是读者在列表里唯一看到的说明。
 - 不要用 permalink 覆盖 URL；改名靠 `aliases`。
-- 不要为了过测试去改断言或加 `@ts-ignore`。
-- 不要把界面英文手写进组件：改 `overlay.ts` 或 `quartz/i18n/locales`，再跑 `npm run gen:ui-dict`。
