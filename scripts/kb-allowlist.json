@@ -39,6 +39,51 @@
       "path": "personal/数字花园/kb公开导出与脱敏闸门.md",
       "repo": "notes",
       "tags": ["数字花园"]
+    },
+    {
+      "path": "infrastructure/moxi-c970z-墨水屏设备.md",
+      "repo": "moxi-c970z",
+      "tags": ["硬件", "墨水屏"]
+    },
+    {
+      "path": "infrastructure/moxi-c970z-软件兼容与精简.md",
+      "repo": "moxi-c970z",
+      "tags": ["硬件", "墨水屏"]
+    },
+    {
+      "path": "infrastructure/moxi-c970z-手写诊断与修复.md",
+      "repo": "moxi-c970z",
+      "tags": ["硬件", "墨水屏"]
+    },
+    {
+      "path": "infrastructure/vivo-y93-设备与adb接入.md",
+      "repo": "vivo-y93-desk",
+      "tags": ["硬件", "android"]
+    },
+    {
+      "path": "infrastructure/vivo-y93-精简与导航.md",
+      "repo": "vivo-y93-desk",
+      "tags": ["硬件", "android"]
+    },
+    {
+      "path": "infrastructure/vivo-y93-副屏睡觉时段熄屏.md",
+      "repo": "vivo-y93-desk",
+      "tags": ["硬件", "android"]
+    },
+    {
+      "path": "infrastructure/vivo-y93-解锁root路线.md",
+      "repo": "vivo-y93-desk",
+      "tags": ["硬件", "android"]
+    },
+    {
+      "path": "infrastructure/windows-宿主烤机功耗与散热-实测-2026-12-21.md",
+      "repo": "legion-82wk-stress-tools",
+      "tags": ["硬件", "windows"]
+    },
+    {
+      "path": "infrastructure/windows-宿主双烤-超能模式与风扇转速-实测-2026-12-21.md",
+      "repo": "legion-82wk-stress-tools",
+      "tags": ["硬件", "windows"]
     }
   ]
 }
