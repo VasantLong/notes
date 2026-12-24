@@ -59,35 +59,9 @@ for f in *.deb; do dpkg-deb -x "$f" ~/.local/opt/adb-pkg; done
 - 网上 2026-09 出现同机型（vivo U1/V1818A）的 EDL 0day 解锁+root 方案，属高风险外部路线，见相关词条。文章链接与要点已整理在 [vivo Y93/U1 解锁 root 路线](vivo-y93-解锁root路线.md)。
 - **当前决定**：暂不拆机解锁，保持原厂系统与锁定状态，走 ADB 用途；常亮副屏已落地，短信/通知转发后续再做。
 
-## 常亮副屏（无线 ADB + 本地文件推送）
-
-**代码** `https://github.com/VasantLong/vivo-y93-desk`：`index.html`（深色仪表盘）、`server.py`（每 5s 生成 `status.js` 并经 ADB push；`127.0.0.1:8090` HTTP 调试端点）、`connect.sh`（无线 ADB / 推页面 / 屏幕设置 / 拉起 Via）、`sleep.conf`（睡觉时段）、`holidays.txt`（法定节假日表）、`phone.ip` / `phone.device`（当前手机地址与序列号）。
-
-**机制**：手机 Via 打开本地 `file:///sdcard/Android/data/mark.via/files/y93/index.html`；minihub 覆盖推送同目录 `status.js`，页面每 5s 动态插入 `<script src="status.js?t=...">` 轮询（file:// 下 query 生效）。不用 HTTP 服务或 `adb reverse`（无线 reverse 不可用；ufw 不放行 LAN 端口）。Via 须先 `am force-stop mark.via` 再 `am start -a VIEW -c BROWSABLE -c DEFAULT -d file:///.../index.html -n mark.via/.Shell`。文件在 Via 自己的 `Android/data` 目录，adb shell 可写、Via 可读。手机重启会失去 `adb tcpip 5555`，connect.sh 插 USB 时自动重开；有 USB 时刷新 `phone.ip`。
-
-**服务**：用户态 `vivo-y93-dashboard.service`（server+推送，Restart=always）、`vivo-y93-connect.service` + `vivo-y93-connect.timer`（60s `connect.sh --quiet`）。connect.sh 幂等设置 `stay_on_while_plugged_in 7`、屏幕永不休眠、亮度 80、横屏（`accelerometer_rotation=0`/`user_rotation=1`，`Y93_ROTATION=3` 反向）、`policy_control immersive.full=mark.via`。
-
-精简内置包、导航手势排障与 Via 全屏见 [vivo Y93 精简内置应用与导航手势排障](vivo-y93-精简与导航.md)。
-
-**布局**：1520×720 横屏左栏大时钟，右栏「负载/内存/磁盘」三联卡 +（DeepSeek 余额｜手机电池｜pi 会话）三卡 + 服务条（6 项）；竖屏为时钟 + 合并卡 + 两列余额/电池 + pi 会话 + 服务条（换行），body 底部留 `15vh` 避开 Via 底部工具栏。面板只有主数值与标签；Via 工具栏占顶部一条（可滑动隐藏，彻底去掉需 kiosk 浏览器）。
-
-**指标**：
-
-- 负载/内存/磁盘：`/proc/loadavg`、`/proc/meminfo`、`statvfs("/")`；`/proc` 遍历 `comm=pi` 区分交互会话与 `PI_FEISHU_DAEMON=1` 飞书桥。
-- 手机电池：`adb shell dumpsys battery`（level/temp_c/status_text/ac/usb）。
-- DeepSeek 余额：`~/.pi/agent/auth.json` 的 `deepseek.key` 调 `GET https://api.deepseek.com/user/balance`，5 分钟缓存（`status.js` 只含数值，不含 key）。
-- 服务健康：Engram 7437 / Immich 2283 / Gitea 8080 / AgentsView `192.0.2.123:8787` / Syncthing 8384 / Ninja 代理（探测 19190/9190 `/api/kernel/status` 的 `running:true`，不可达回落 127.0.0.1:7897）。
-- DeepSeek 峰谷：北京时间工作日（非 `holidays.txt`）09–12/14–18 高峰（橙），其余含周末节假日空闲（青）；年度覆盖由 `scripts/y93-holidays-probe.sh` 检查。
-- 标红阈值：余额 < ¥1、电池 ≤ 20%、内存 ≥ 85%、磁盘 ≥ 90%、负载 > CPU 核数（`status.js` 含 `deepseek_peak`、`cpu_count` 字段）。
-
-**事件场景**：入口 `y93-notify [--level info|warn|critical] [--ttl 秒] <标题> [正文]`（软链到 `~/.local/bin`）→ `POST 127.0.0.1:8090/api/event`，`--clear` → `/api/clear`，`GET /api/scene`；状态机在 `server.py` 内存（critical>warn>info 抢占；TTL 10/20/60 夹 1–3600s；睡觉丢弃 info/warn，critical 调 `connect --wake`，过期/清除 `--sleep`；timer 查 `/api/scene` 有 critical 不熄）。`status.js` 带 `scene` 与 `config`（`config.json` 在 app 目录（services/thresholds/event_ttl/interval，mtime 热重载，坏 JSON 沿用上一份）；事件即写即推，页面轮询 2s，`/?scene=` 预览。4 探针失败分支与 `~/.pi/notify.json` `mirrorCmd: y93-notify` 接入。测试 `python3 -m unittest`。
-
-**睡觉熄屏**：23:00–07:00 自动熄屏并暂停 `status.js` 发布，配置与验证见[词条](vivo-y93-副屏睡觉时段熄屏.md)。
-
-**待办**：供电已接 AC；可选换 kiosk 浏览器隐藏 Via 工具栏；短信/通知转发后续再做。
-
 ## 相关
 
+- [vivo Y93 常亮副屏（无线 ADB + 本地文件推送）](vivo-y93-常亮副屏.md)
 - [vivo Y93 副屏睡觉时段熄屏](vivo-y93-副屏睡觉时段熄屏.md)
 - [vivo Y93/U1 解锁 root 路线](vivo-y93-解锁root路线.md)
 - [vivo Y93 精简内置应用与导航手势排障](vivo-y93-精简与导航.md)

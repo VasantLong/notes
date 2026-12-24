@@ -50,13 +50,6 @@ flowchart LR
 3. 去掉或放宽 1 秒点击防抖；`BrushView` ACTION_DOWN 直接落笔，不再丢弃首点。
 4. 手写按钮切换后确保标签完成一次刷新；笔记页增加返回按钮并复用保存对话框逻辑。
 
-## 构建/验证环境
-
-- 仓库：独立仓 `VasantLong/moxi-c970z`（`https://github.com/VasantLong/moxi-c970z`）；补丁是 6 个 smali 文件的最小 unified diff `patches/smali.patch`（不存反编译树与原厂 APK）。
-- 构建：`bash scripts/fetch-tools.sh`（下载 smali 2.5.2 + JRE8 到 `tools/`），再从设备原厂 APK 运行 `bash scripts/build-patched-apk.sh`（baksmali → 应用 patch → 修 `bottom_menu.xml` → smali assemble → Master Key 重打包到 `work/ca_launcher-patched.apk`，保留原签名与 android.uid.system / userId=1000）。
-- 安装：`bash scripts/install-patched-apk.sh`（默认 `192.0.2.83:5555`，超时 180s，约 50–70s）。
-- 笔迹注入：`device/stroke_y400.sh`（推送到 `/data/local/tmp/`，event2 rawX=400 固定、rawY 200..500）；触控注入 `https://github.com/VasantLong/moxi-c970z/blob/main/scripts/adb_tap.py`（event1 映射 `rx=sy, ry=825-sx`）；截图用 `https://github.com/VasantLong/moxi-c970z/blob/main/scripts/adb_screenshot.py`。
-
 ## 修复结果（2026-12-20 已装机验证）
 
 - 已修改 `EpdControllerManager.smali`：native 直写坐标变换 (Lx,Ly)→(Ly,825-Lx)；`enablePost` 同时记录并比较 View，修复阅读页/笔记页切换错配。
@@ -67,15 +60,9 @@ flowchart LR
 - 验证：书香中国阅读页 tap 手写/橡皮后菜单文字立即变化；注入 stroke_y400 在阅读页和读书笔记页均立即显示正确水平线（屏幕 y≈399, x=325..625）；橡皮擦除后像素恢复；读书笔记页右上角返回可回到 SmartReader。
 - 状态：2026-12-20 全部修复已构建安装到设备（ca_launcher-patched2.apk 16859364 B，userId=1000）。
 
-## 笔尾自动橡皮（2026-12-20 晚）
-
-- 抓取 `getevent -lt /dev/input/event2`（1293 行）：笔尾接触只上报 `BTN_TOOL_RUBBER(321)` + `ABS_PRESSURE 1023`，侧键/顶部键不产生 221/222 事件；Android 4.0 InputReader 将 `BTN_TOOL_RUBBER` 映射为 `MotionEvent.getToolType(0)==4`（`TOOL_TYPE_ERASER`）。
-- 补丁 `BrushView.smali`：新增 `autoEraserActive` / `savedPaintState`；ACTION_DOWN 检测 `getToolType(0)==4` 时保存当前画笔状态并 `setState(ERASER)`；ACTION_UP/ACTION_CANCEL 后恢复原状态。`ReaderView.smali`：`getToolType(0)==4` 时直接交给 `BrushView.onTouchEvent`，绕过翻页/状态判断。
-- 验证：阅读页和读书笔记页中，笔尖画线后换笔尾沿同一轨迹可清除笔迹，随后恢复「手写」状态；日志仅 `setEraser` / `setPen`，无调试输出。装机 clean APK 16859337 B（仓库重建产物 16859341 B，smali 组装顺序导致字节数略有差异，语义一致）。
-- 测试注意：`目录` 页的印刷横线正好位于逻辑 y≈400、x=325..625，用 `stroke_y400.sh` 测试会与印刷线重叠，改用 `pen_stroke.sh` / `eraser_stroke700.sh`（逻辑 y≈699）验证。
-
 ## 相关
 
 - [MOXI C970Z 墨水屏设备配置与接入](moxi-c970z-墨水屏设备.md)
+- [MOXI C970Z 原厂手写补丁工程](moxi-c970z-手写补丁工程.md) — 补丁构建/验证环境与笔尾自动橡皮
 - [MOXI C970Z 软件兼容与精简](moxi-c970z-软件兼容与精简.md)
 - MOXI C970Z 重启后复原（待验证）

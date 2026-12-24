@@ -1,7 +1,7 @@
 ---
 publish: true
 title: MOXI C970Z 墨水屏设备配置与接入
-description: MOXI C970Z 墨水屏配置、ADB、电磁笔、root 与精简
+description: MOXI C970Z 墨水屏配置、ADB、电磁笔与存储
 date: 2026-12-20
 tags:
   - kb
@@ -47,7 +47,7 @@ MOXI C970Z（品牌 `ChineseAll`，Onyx 系底层组件）是一台 Android 4.0.
 
 ## 原厂手写组件
 
-- 书香中国阅读器（[SmartReader]）菜单已通过补丁 APK 启用「摘记 / 读书笔记 / 手写 / 橡皮」并修复橡皮擦；使用方式与补丁细节见 [MOXI C970Z 软件兼容与精简](moxi-c970z-软件兼容与精简.md)。补丁、构建与设备脚本独立成仓：`VasantLong/moxi-c970z`（`https://github.com/VasantLong/moxi-c970z`）。
+- 书香中国阅读器（`SmartReader`）菜单已通过补丁 APK 启用「摘记 / 读书笔记 / 手写 / 橡皮」并修复橡皮擦；补丁组件、构建验证与使用方式见 [MOXI C970Z 原厂手写补丁工程](moxi-c970z-手写补丁工程.md)。补丁、构建与设备脚本独立成仓：`VasantLong/moxi-c970z`（`https://github.com/VasantLong/moxi-c970z`）。
 
 ## 存储与数据
 
@@ -56,24 +56,8 @@ MOXI C970Z（品牌 `ChineseAll`，Onyx 系底层组件）是一台 Android 4.0.
 - `/mnt/sdcard/Android/data/leancloud/dontpanic.cp` 为 16 字节 LeanCloud 标记（`["Y29tLm9ueXg="]` = base64 `com.onyx`），2026-12-20 首次联网运行生成。
 - `/mnt/hidden` 的 7GB 已用内容 shell 无权限确认，推测为预置书库/私有资源，需 root 或厂商工具。
 
-## Android 升级
-
-- 官方 OTA 不可用：`/system/etc/ota.conf` 指向内网 `192.0.2.88:10888`（原厂内网，外部不可达）；`OnyxOtaService` 查本地 `/cache/update.zip`、`/extsd/update.zip`、`/update.zip`，系统为 release-keys 签名构建。
-- 未检索到 C970Z 的公开固件或第三方 ROM；SoC 为单核 Cortex-A9（i.MX 6SoloLite），依赖专用墨水屏驱动（`dispd`/`onyx_tpd`/EMFW），无厂商源码。Android 4.0.4（2017-10 构建）基本是终版。
-- 结论：不能在线升级 Android；除非有厂商签名 `update.zip` 或自制整套 BSP/ROM（风险极高），保持 4.0.4 装旧版 APK 是现实路线。
-- 刷机环境（2026-12-20 探测）：`/system` ext4 只读，`/vendor`(p8, 16MB) rw；`ro.bootloader=unknown`，无 `/system/bin/fastboot` 或 recovery；内核 cmdline `video=mxcepdcfb:E97_V110,bpp=16 video=mxc_elcdif_fb:off tps65185_bus=2`（i.MX EPD 帧缓冲 + tps65185 电源）。重装需原厂签名 update.zip 或 root 分区镜像并确认恢复通道；第三方系统无现成镜像，自建 BSP/驱动不可选。
-
-## Root 状态（2026-12-20 已获临时 root）
-
-- 现状：通过 Dirty COW 临时提权成功，重启恢复；未永久 root。`adb root` 仍被拒（production build / `ro.secure=1` / `ro.debuggable=0`），无内置 `su`。
-- 关键发现：Linux 3.0.35 的 `/proc/self/mem` 无 `mem_write` 符号，写入返回 `EINVAL`，标准 Dirty COW PoC 失效；改用 `ptrace(PTRACE_POKEDATA)` 走 `access_process_vm` 触发，需 `clone(CLONE_VM)` 子进程共享 mm（独立线程组可被 ptrace）+ 线程循环 `madvise(MADV_DONTNEED)`。
-- 目标 `/system/bin/run-as`（`-rwsr-s--- root shell`），仅改页缓存两个 4 字节字（文件 offset = vaddr - 0x8000）：
-  - `0x2f10`：`cbnz r3,0xaf1a` → `b 0xaf1a`（`03 e0 00 bf`），绕过 debuggable 检查；
-  - `0x369c`：setresuid 包装入口改 `movs r0,#0; bx lr`（`00 20 70 47`），跳过降权（setresgid 仍执行，euid=0）。
-- 验证：`run-as com.onyx /data/local/tmp/payload /data/local/tmp/check_root.sh` 得到 `uid=0(root) gid=0(root)`、`Uid: 0 0 0 0`、`CapEff: ffffffffffffffff`，可写 `/data`；payload 先 `setuid32(0)`/`setgid32(0)`。
-- 持久性/风险：仅改页缓存，未写 `/system`；重启恢复原 `run-as`，需重跑 `ptracepatch`（`https://github.com/VasantLong/moxi-c970z/blob/main/scripts/build-exploit.sh` 产出 `work/exploit/ptracepatch`，`https://github.com/VasantLong/moxi-c970z/blob/main/scripts/root-exec.sh` 自动推送执行；设备路径 `/data/local/tmp/ptracepatch`）。原 `run-as` 备份可按仓库 README pull 到 `work/run-as.orig`。永久 root 需 remount `/system` 写盘；无公开 ROM，不建议改分区。
-
 ## 相关
 
+- [MOXI C970Z 临时 root 与刷机边界](moxi-c970z-临时root与刷机边界.md) — 临时 root 原理、Android 升级与刷机可行性
 - [vivo Y93 设备配置与 ADB 接入](vivo-y93-设备与adb接入.md) — 另一台 USB/无线 ADB 设备
 - minihub 主机速查与访问入口 — host 网络与入口
