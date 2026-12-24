@@ -205,6 +205,24 @@ describe("站点骨架：构建产物", () => {
     }
   })
 
+  test("HTML 导出型归档：入口页与静态快照都在产物里", async () => {
+    assert.ok(
+      files.includes("static/archive/staruml-doc/html-docs/index.html"),
+      "缺 StarUML-doc 静态归档入口",
+    )
+    const entry = artifacts.get("archive/staruml-doc/index.html")
+    assert.ok(entry, "缺 StarUML-doc 归档入口页")
+    assert.ok(
+      entry!.includes(
+        "https://notes.vasantlong.de5.net/static/archive/staruml-doc/html-docs/index.html",
+      ),
+      "归档入口页应链接到静态快照",
+    )
+    const snapshot = artifacts.get("static/archive/staruml-doc/html-docs/index.html")
+    assert.ok(snapshot, "缺静态归档原文")
+    assert.ok(!snapshot!.includes("fonts.googleapis.com"), "静态归档不应再引用 Google Fonts")
+  })
+
   test("自托管脚本的完整性哈希与本地副本一致，不沿用 CDN 哈希", async () => {
     const { createHash } = await import("node:crypto")
     const pairs: { artifact: string; file: string; hash: string }[] = []
