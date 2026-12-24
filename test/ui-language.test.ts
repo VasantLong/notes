@@ -102,7 +102,10 @@ describe("界面语言层与站脚：产物契约", () => {
   })
 
   test("每个页面只有一个站脚，配置里也不再挂 footer 插件", async () => {
-    const pages = [...artifacts].filter(([rel]) => rel.endsWith(".html"))
+    // 原始静态快照（如 quartz/static/archive/ 下的 HTML）不是 Quartz 页面，不套站点 chrome/站脚
+    const pages = [...artifacts].filter(
+      ([rel]) => rel.endsWith(".html") && !rel.startsWith("static/"),
+    )
     let checked = 0
     for (const [rel, html] of pages) {
       // 别名页是 meta refresh 跳转桩，不渲染任何 chrome

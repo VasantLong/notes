@@ -23,6 +23,7 @@ tags:
 ## 归档
 
 - [[archive/dev-docs/index|dev-docs 归档]]：已冻结的旧 WSL2 开发环境文档快照（步骤可能落后）
+- [[archive/staruml-doc/index|StarUML-doc 归档]]：已冻结的 StarUML 课程设计导出 HTML 报告（仅作历史参考）
 
 ## 怎么找东西
 

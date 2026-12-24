@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <title>Sequence Diagram 4</title>
+<link rel="stylesheet" href="../assets/css/bootstrap.css">
+<link rel="stylesheet" href="../assets/css/jquery.bonsai.css">
+<link rel="stylesheet" href="../assets/css/main.css">
+<link rel="stylesheet" href="../assets/icon-font/icons.css">
+<script type="text/javascript" src="../assets/js/jquery-2.1.0.min.js"></script>
+<script type="text/javascript" src="../assets/js/bootstrap.js"></script>
+<script type="text/javascript" src="../assets/js/jquery.bonsai.js"></script>
+<script type="text/javascript" src="../assets/js/imageMapResizer.min.js"></script>
+
+  </head>
+  <body>
+    <div>
+
+      <!-- Name Title -->
+
+      <h1>Sequence Diagram 4</h1>
+
+      <!-- Type and Stereotype -->
+
+      <section style="margin-top: .5em;">
+        <span class="alert alert-info">
+          <span class="node-icon staruml-icon icon-UMLSequenceDiagram"></span>
+          UMLSequenceDiagram
+        </span>
+        
+      </section>
+
+      <!-- Path -->
+
+      <section style="margin-top: 10px">
+        
+        
+        
+          
+          <span class="label label-info"><a href='cf9c8b720f3815adeccaf3ef6e48c6c4.html'><span class='node-icon staruml-icon icon-Project'></span>系统分析与设计</a></span>
+        
+          <span>::</span>
+          <span class="label label-info"><a href='2b4c4bd62882f0d3e51e0f323ddd189d.html'><span class='node-icon staruml-icon icon-UMLModel'></span>Interaction Model</a></span>
+        
+          <span>::</span>
+          <span class="label label-info"><a href='8fbad82bd47965d207aac16e6bc6d54e.html'><span class='node-icon staruml-icon icon-UMLCollaboration'></span>UC04</a></span>
+        
+          <span>::</span>
+          <span class="label label-info"><a href='00f3393d4395fbe7929a4f8f5c46579d.html'><span class='node-icon staruml-icon icon-UMLInteraction'></span>Interaction by Mermaid</a></span>
+        
+          <span>::</span>
+          <span class="label label-info"><a href='eb1277a5856fa016f85a86602d3d0e9a.html'><span class='node-icon staruml-icon icon-UMLSequenceDiagram'></span>Sequence Diagram 4</a></span>
+        
+      </section>
+
+      <!-- Diagram -->
+
+      
+        
+      <section>
+        <h3>Diagram</h3>
+        <img src="../diagrams/eb1277a5856fa016f85a86602d3d0e9a.svg" usemap="#eb1277a5856fa016f85a86602d3d0e9a">
+        <map name="eb1277a5856fa016f85a86602d3d0e9a">
+          
+          
+            
+            
+          <area shape="rect" coords="10,234,482,794" href="4425df52fb15522960af05993964e06e.html">  
+            
+            
+          
+            
+            
+            
+              
+              <area shape="rect" coords="18,654,335.4462890625,671" href="36cabec658c1c3bbaae7afea51314331.html">
+            
+          
+            
+            
+            
+              
+              <area shape="rect" coords="233,574,445.9765625,591" href="dca623af2de08509b0ac0302f4ec1a93.html">
+            
+          
+            
+            
+            
+              
+              <area shape="rect" coords="188,530,414.4462890625,551" href="34b6b67a49406fe54ac1be3ac404ae6e.html">
+            
+          
+            
+            
+            
+              
+              <area shape="rect" coords="84,454,271.4462890625,471" href="a6b7b7e7e5b3187d4cdab1e8408df96f.html">
+            
+          
+            
+            
+            
+              
+              <area shape="rect" coords="53,350,299.2890625,367" href="14b9adc54c98352227f2293174e73d35.html">
+            
+          
+            
+            
+            
+              
+              <area shape="rect" coords="208,290,395.4462890625,311" href="c4f84289bd415df01822b5c95ad1c5f2.html">
+            
+          
+            
+            
+            
+              
+              <area shape="rect" coords="77,184,277.4462890625,201" href="fe2abbd3b6a7fcb25f535e4a6f501801.html">
+            
+          
+            
+            
+            
+              
+              <area shape="rect" coords="93,130,262,147" href="7653dd4f9e2423b8646acea4897b137d.html">
+            
+          
+            
+            
+            
+              
+              <area shape="rect" coords="58,77,297.4462890625,94" href="05acc27dc1e640cb2ad17c96677efedd.html">
+            
+          
+            
+            
+            
+          
+            
+            
+            
+          
+            
+            
+          <area shape="rect" coords="330,10,503.94091796875,695" href="c8646547ba97825a57a11432effad1b6.html">  
+            
+            
+          
+            
+            
+          <area shape="rect" coords="226,10,296,818" href="7af03dd0540b9c4aa8b47ebbcffe4b9d.html">  
+            
+            
+          
+            
+            
+          <area shape="rect" coords="18,10,165.94091796875,826" href="cf0d518f832d49bd71d0ee1b65e043c8.html">  
+            
+            
+          
+        </map>
+      </section>
+      
+
+      <!-- Description -->
+
+      
+      <section>
+        <h3>Description</h3>
+        <div>
+          
+            <p>线上系统与线下动作的界限：</p>
+
+<p>你的画法： 画出了“自己打印纸质”、“线下交接”等动作。</p>
+
+<p>UML 规范调整： 顺序图主要描述系统内的对象交互。打印和物理跑腿属于线下的业务流程（通常在 BPMN 业务流程图或活动图中体现）。为了在顺序图中兼顾完整性，我们通常将这种纯物理动作使用 Note（注释）来标识，或者将其抽象为系统状态的变更（比如在系统里点击“已交接”按钮）。</p>
+
+<p>校验逻辑的位置 (Alt 框的包裹范围)：</p>
+
+<p>规约中写道，用户点击“打包备案材料”后，系统才会去检测材料是否齐全。因此，这个“点击打包”的动作应该在 alt 框的外面（作为触发条件），而 alt 框内部只负责处理系统校验后的两种不同结果（成功生成 vs 报错打回）。</p>
+
+<p>合并系统边界（保持与前文一致）：</p>
+
+<p>为了与你前几个用例的抽象层级保持一致，在接下来的 Mermaid 代码中，我将界面层和数据库层统一收拢在“系统”这条生命线中，通过自调用（Self-Message）来体现后端的归档动作。</p>
+
+<p>sequenceDiagram
+    autonumber
+    actor Security as 安保部人员
+    participant System as 系统
+    actor GovLiaison as 政府对接人员</p>
+
+<pre><code>Security-&gt;&gt;System: 进入“备案申请”节点，确认前置材料
+Security-&gt;&gt;System: 在线填写《备案承诺书》
+Security-&gt;&gt;System: 点击“打包备案材料”发起请求
+
+alt 签名材料齐全且合规 (主事件流)
+    System-&gt;&gt;System: 将所有文档打包归档入数据库
+    System--&gt;&gt;Security: 校验通过，生成可供打印的 PDF 集合版
+
+    %% 线下物理流转使用 Note 标明，连接两个人员
+    Note over Security, GovLiaison: 【线下流程】安保人员打印纸质版&lt;br/&gt;并物理递交给政府对接人员
+
+    Security-&gt;&gt;System: 在系统内点击确认“已交接”
+    System-&gt;&gt;System: 更新活动状态为“备案材料已交接”
+    System--&gt;&gt;GovLiaison: (可选) 推送材料已流转的系统通知
+
+else 签名或材料缺失 (备选事件流 4a)
+    System--&gt;&gt;Security: 阻断打包，提示“缺少电子签章，无法生成备案包”
+
+    Note over Security: 补全相关签名与材料后&lt;br/&gt;重新发起打包提交
+end</code></pre>
+          
+        </div>
+      </section>
+      
+
+      <!-- Specification -->
+
+      
+
+      <!-- Directed Relationship -->
+
+      
+
+      <!-- Undirected Relationship -->
+
+      
+
+      <!-- Classifier -->
+
+      
+
+      <!-- Interface -->
+
+      
+
+      <!-- Component -->
+
+      
+
+      <!-- Node -->
+
+      
+
+      <!-- Actor -->
+
+      
+
+      <!-- Use Case -->
+
+      
+
+      <!-- Template Parameters -->
+
+      
+
+      <!-- Literals -->
+
+      
+
+      <!-- Attributes -->
+
+      
+
+      <!-- Operations -->
+
+      
+
+      <!-- Receptions -->
+
+      
+
+      <!-- Extension Points -->
+
+      
+
+      <!-- Parameters -->
+
+      
+
+      <!-- Diagrams -->
+
+      
+      
+
+      <!-- Behavior -->
+
+      
+
+      <!-- Action -->
+
+      
+
+      <!-- Interaction -->
+
+      
+
+      <!-- CombinedFragment -->
+
+      
+
+      <!-- Activity -->
+
+      
+
+      <!-- State Machine -->
+
+      
+
+      <!-- State Machine -->
+
+      
+
+      <!-- State -->
+
+      
+
+      <!-- Vertex -->
+
+      
+
+      <!-- Transition -->
+
+      
+
+      <!-- Data Model (ERD) -->
+
+      
+
+      <!-- Columns (ERD) -->
+
+      
+
+      <!-- Related Entities (ERD) -->
+
+      
+
+      <!-- Data Flows (DFD) -->
+
+      
+
+      <!-- Flows (Flowchart) -->
+
+      
+
+      <!-- Properties -->
+
+      <section>
+        <h3>Properties</h3>
+        
+        <table class="table table-striped table-bordered">
+    <tr>
+        <th width="50%">Name</th>
+        <th width="50%">Value</th>
+    </tr>
+    
+    
+    
+    
+    
+    
+    
+    <tr>
+        <td>name</td>
+        <td>Sequence Diagram 4</td>
+    </tr>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    <tr>
+        <td>defaultDiagram</td>
+        <td><span class='label label-info'>false</span></td>
+    </tr>
+    
+    
+    
+    
+    
+    
+    
+    <tr>
+        <td>showSequenceNumber</td>
+        <td><span class='label label-info'>true</span></td>
+    </tr>
+    
+    
+    
+    
+    
+    <tr>
+        <td>sequenceNumbering</td>
+        <td>auto</td>
+    </tr>
+    
+    
+    
+    
+    
+    <tr>
+        <td>showSignature</td>
+        <td><span class='label label-info'>true</span></td>
+    </tr>
+    
+    
+    
+    
+    
+    <tr>
+        <td>showActivation</td>
+        <td><span class='label label-info'>false</span></td>
+    </tr>
+    
+    
+    
+</table>                
+
+      </section>
+
+      <!-- Tags -->
+
+      
+
+      <!-- Constraints, Dependencies, Dependants -->
+
+      
+
+      <!-- Relationships -->
+
+      
+      
+
+
+      <!-- Owned Elements -->
+
+      
+      
+
+
+      <!-- Diagrams -->
+      
+      
+      <!-- Image Map Resizer (https://github.com/davidjbradshaw/image-map-resizer) -->
+      <script>
+      imageMapResize();
+      </script>
+    </div>
+  </body>
+</html>

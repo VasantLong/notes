@@ -23,7 +23,7 @@ _Avoid_: 文章, 条目
 _Avoid_: 卡片, note, 小文章
 
 **归档 (Archive)**:
-`content/archive/<name>/` 下已冻结的历史文档快照：来自归档的外部仓库（如 dev-docs），正文保持原样、不再更新，不承诺时效。页面满足条目契约四字段，另带 `archive: true`、`source`（原仓 URL）、`snapshot`（快照日期），标签含 `archive` 与仓库名；不按「条目」组织，也不作为现行知识引用；索引页是 `<name>/index.md`。
+已冻结的历史文档快照：来自归档的外部仓库（如 dev-docs、staruml-doc），正文保持原样、不再更新，不承诺时效。Markdown 型归档放 `content/archive/<name>/`，索引页 `<name>/index.md` 满足条目契约四字段，另带 `archive: true`、`source`（原仓 URL）、`snapshot`（快照日期），标签含 `archive` 与仓库名；HTML 导出型归档（见 ADR-0004）把原始文件原样放 `quartz/static/archive/<name>/`，`<name>/index.md` 只做入口与说明。不按「条目」组织，也不作为现行知识引用。
 _Avoid_: 词条, 旧条目
 
 **花园库 (Garden Vault)**:
