@@ -84,7 +84,13 @@ export function externalResourceUrls(
   opts: { kind?: "html" | "code"; ownHost?: string } = {},
 ): string[] {
   const kind = opts.kind ?? (/<html|<head|<body/i.test(artifact) ? "html" : "code")
-  const text = kind === "html" ? artifact.replace(/<a\b[^>]*>/gi, "<a>") : artifact
+  // 代码块里的 URL 只是示例文本，不会发起请求；剥掉 <pre>/<code> 后再扫真实资源标签。
+  const text =
+    kind === "html"
+      ? artifact
+          .replace(/<a\b[^>]*>/gi, "<a>")
+          .replace(/<(?:pre|code)\b[^>]*>[\s\S]*?<\/(?:pre|code)>/gi, "")
+      : artifact
   const ownHost = opts.ownHost?.toLowerCase()
 
   const patterns = [
