@@ -5,6 +5,7 @@
 ## 仓库形状
 
 - `content/` 是花园库：**里面的一切都假定读者会看到**，没标 `publish: true` 的笔记在站点上不存在（不是被隐藏）。
+- `content/archive/` 是冻结归档快照（见 ADR-0003）：保留原仓库扁平结构与 `assets/`，正文原样，只补四字段 + `archive: true` / `source` / `snapshot` 与顶部归档提示；入口是子目录 `index.md`。归档页不改写步骤、不走 `scripts/import-kb.ts`。
 - `quartz/` 是 vendored 的 Quartz 5，允许就地改（已有补丁：`quartz/util/unpublished-links.ts`、`quartz/util/self-host.ts`、`quartz/components/scripts/explorer-expand.inline.ts`、界面双语 `quartz/components/UiLang.tsx` + `quartz/ui-i18n/`、站脚 `quartz/components/SiteFooter.tsx` 与 `quartz/components/frames/*.tsx` 的挂载点）；新增补丁点要登记在这一行。
 - 站点配置全在 `quartz.config.yaml`；插件来自 npm（`@quartz-community/*`），选项含义以 `node_modules/@quartz-community/*/dist/*.d.ts` 为准，README 不一定对。
 - `docs/` 只放给人与 agent 的契约：`docs/agents/`（issue tracker / triage / domain 约定）与 `docs/adr/`（架构决策）；写作、构建部署、界面、KB 导出的运维细则外置在私有 KB `personal/数字花园/`。`test/` 全是产物级测试（每个 fixture 真跑一次 `quartz build`）。
@@ -69,5 +70,6 @@ npx quartz build --serve  # 本地预览 :8080（被占用时加 --port 8088 --w
 ## 别做
 
 - 不要把 vault 里没定稿的笔记塞进 `content/` 图省事。
+- 不要把归档页（`content/archive/`）当现行文档改写或引用；有效知识另立条目。
 - 不要在 `description` 里写"本文介绍……"这类空话；它是读者在列表里唯一看到的说明。
 - 不要用 permalink 覆盖 URL；改名靠 `aliases`。

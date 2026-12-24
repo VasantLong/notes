@@ -7,7 +7,7 @@ How the engineering skills should consume this repo's domain documentation when 
 ## Before exploring, read these
 
 - **`CONTEXT.md`** at the repo root: the single glossary for this repo (single-context; there is no `CONTEXT-MAP.md`).
-- **`docs/adr/`**: read ADRs that touch the area you're about to work in (ADR-0001 garden as a separate site; ADR-0002 dedicated garden vault).
+- **`docs/adr/`**: read ADRs that touch the area you're about to work in (ADR-0001 garden as a separate site; ADR-0002 dedicated garden vault; ADR-0003 archive snapshots).
 - **`DEGRADATIONS.md`** for known limitations and hard constraints.
 
 If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
@@ -24,7 +24,8 @@ Single-context repo:
 ├── DEGRADATIONS.md
 ├── docs/adr/
 │   ├── 0001-garden-as-separate-site.md
-│   └── 0002-garden-vault-is-dedicated.md
+│   ├── 0002-garden-vault-is-dedicated.md
+│   └── 0003-archive-snapshots.md
 ├── content/          # garden vault (published entries)
 ├── quartz/           # vendored Quartz 5
 ├── scripts/          # entry / KB-export / UI-dict tooling
