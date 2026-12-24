@@ -2,7 +2,7 @@
 publish: true
 title: 探索树默认展开：上游两档状态与本站层数补丁
 description: 探索树默认展开的层数选项、配置陷阱与本站补丁
-date: 2026-12-20
+date: 2026-12-24
 tags:
   - kb
   - notes
@@ -49,7 +49,7 @@ DOM 结构：`.folder-container` 与 `.folder-outer` 是**兄弟**（`li > .fold
 - 脚本：`quartz/components/scripts/explorer-expand.inline.ts`。读 `localStorage.fileTree`；对每个 `.explorer .folder-container`：读者显式折叠过（`collapsed: true`）跳过；否则算祖先 `.folder-outer` 层级，`depth < EXPLORER_EXPAND_DEPTH` 才给兄弟 `.folder-outer` 加 `open`；`dataset.explorerExpanded` 防重复处理。
 - 注入：`quartz/plugins/emitters/componentResources.ts` 的 `addGlobalPageResources()` 把 `const EXPLORER_EXPAND_DEPTH = <n>;\n` 与补丁脚本一起 push 进 `componentResources.afterDOMLoaded`（省略时注入 `Infinity`）。脚本里用 `declare const EXPLORER_EXPAND_DEPTH: number` 取类型。
 - 配置：`quartz.config.yaml` 的 `configuration.explorerExpandDepth`（notes 仓当前 `0` 默认折叠，按目录规模调大 N 展开前 N 层）；类型在 `quartz/cfg.ts`（`GlobalConfiguration.explorerExpandDepth`），schema 在 `quartz/plugins/quartz-plugins.schema.json`（`minimum: 0`）。
-- 同时保持 `folderClickBehavior: collapse`：点目录名是展开/收起，不跳目录页。
+- 配置 `folderClickBehavior: link`：目录标题渲染为 `<a class="folder-button" href="/<dir>/">`，点标题进入目录 index 页；展开/收起改点左侧三角图标（`.explorer svg.right-triangle`）。原先 `collapse` 让目录标题只能展开/收起，目录 index 在探索树里无法到达（只能靠搜索）。
 
 ## 时序坑
 
@@ -62,6 +62,7 @@ DOM 结构：`.folder-container` 与 `.folder-outer` 是**兄弟**（`li > .fold
 
 - 层数决策走 `test/explorer-expand.test.ts`（表驱动：1 层/N 层/上限 0/读者显式收起优先）。
 - 产物级只能钉「补丁还在」：`test/navigation-and-reading.test.ts` 断言 explorer 容器 `data-collapsed="collapsed"`，以及脚本闭包里出现 `.explorer .folder-container`、`folder-outer`、`fileTree`、`EXPLORER_EXPAND_DEPTH`。
+- 目录标题可导航由 `test/site-skeleton.test.ts` 钉住：配置 `folderClickBehavior === "link"`，且条目页产物里的目录标题是链接。
 - 可复跑冒烟：notes 仓 `npm run check:explorer` 临时把 `explorerExpandDepth` 设 0 / 1 各构建一次，起本地服务 + headless Chrome 断言首页与深层页的 `.folder-outer.open` 集合；无 Chrome 时打印 SKIP 并以 0 退出。
 - 真验收靠渲染结果（headless Chrome）：先 `Storage.clearDataForOrigin` 清 origin 存储 + `Network.setCacheDisabled`，再 `Page.bringToFront` 让标签可见（rAF 在后台标签暂停），最后断言 `.folder-outer.open` 的 `data-folderpath` 列表。`explorerExpandDepth: 1` 时首页恰为顶层目录（党团、kb）；`0`（本站当前配置）时首页空、深层条目页只由上游自动展开祖先路径。
 - `npm test` 是产物级测试（不跑浏览器、不碰 localStorage），每个测试自清 fixture 根目录、`buildSite` 先删产物目录；浏览器验收才需要关心 `localStorage.fileTree`（读者点过的折叠状态）与 HTTP 缓存。本地 Python 静态服务没有无扩展名路由，深层页要带 `.html`。
