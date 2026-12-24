@@ -32,7 +32,11 @@ const getOpts = ({ target }: Event): { url: URL; scroll?: boolean } | undefined 
   if ("routerIgnore" in a.dataset) return
   const { href } = a
   if (!isLocalUrl(href)) return
-  return { url: new URL(href), scroll: "routerNoscroll" in a.dataset ? false : undefined }
+  const url = new URL(href)
+  // 静态 HTML 快照（/static/，如 frameset 归档）不能用 micromorph 替换 body：
+  // frameset 一旦插入新 DOM 就会按旧页面 URL 解析相对 src，早于 pushState 直接 404。
+  if (url.pathname.startsWith("/static/")) return
+  return { url, scroll: "routerNoscroll" in a.dataset ? false : undefined }
 }
 
 function notifyNav(url: FullSlug) {

@@ -6,7 +6,7 @@
 
 - `content/` 是花园库：**里面的一切都假定读者会看到**，没标 `publish: true` 的笔记在站点上不存在（不是被隐藏）。
 - `content/archive/` 是冻结归档快照（见 ADR-0003、ADR-0004）：Markdown 型保留原仓库扁平结构与 `assets/`，正文原样，只补四字段 + `archive: true` / `source` / `snapshot` 与顶部归档提示，入口是子目录 `index.md`。HTML 导出型（如 staruml-doc）的原始文件原样放 `quartz/static/archive/<name>/`，由 `content/archive/<name>/index.md` 链接入口；第三方外链资源须剥离或自托管（见硬规则 6）。归档页不改写步骤、不走 `scripts/import-kb.ts`。
-- `quartz/` 是 vendored 的 Quartz 5，允许就地改（已有补丁：`quartz/util/unpublished-links.ts`、`quartz/util/self-host.ts`、`quartz/components/scripts/explorer-expand.inline.ts`、界面双语 `quartz/components/UiLang.tsx` + `quartz/ui-i18n/`、站脚 `quartz/components/SiteFooter.tsx` 与 `quartz/components/frames/*.tsx` 的挂载点）；新增补丁点要登记在这一行。
+- `quartz/` 是 vendored 的 Quartz 5，允许就地改（已有补丁：`quartz/util/unpublished-links.ts`、`quartz/util/self-host.ts`、`quartz/components/scripts/explorer-expand.inline.ts`、`quartz/components/scripts/spa.inline.ts`（/static/ 静态快照不走 SPA 路由）、界面双语 `quartz/components/UiLang.tsx` + `quartz/ui-i18n/`、站脚 `quartz/components/SiteFooter.tsx` 与 `quartz/components/frames/*.tsx` 的挂载点）；新增补丁点要登记在这一行。
 - 站点配置全在 `quartz.config.yaml`；插件来自 npm（`@quartz-community/*`），选项含义以 `node_modules/@quartz-community/*/dist/*.d.ts` 为准，README 不一定对。
 - `docs/` 只放给人与 agent 的契约：`docs/agents/`（issue tracker / triage / domain 约定）与 `docs/adr/`（架构决策）；写作、构建部署、界面、KB 导出的运维细则外置在私有 KB `personal/数字花园/`。`test/` 全是产物级测试（每个 fixture 真跑一次 `quartz build`）。
 
@@ -54,7 +54,7 @@ npx quartz build --serve  # 本地预览 :8080（被占用时加 --port 8088 --w
 7. **部署只认 push 到 main**：PR 与手工触发只建不部署；回滚 = `git revert` + push。
 8. **晋升后要交代断链**：构建诊断里的 `N links … not on the site` 不算失败，但必须在提交说明或 PR 里写清楚是哪几条。
 9. **空笔记不晋升**：0 字节文件只会留一条断链。
-10. **探索树默认折叠是本站补丁**：上游 `folderDefaultState` 与本地 `explorerExpandDepth` 必须配对使用（改回 `open` 会让层数上限失效），行为与配置表见私有 KB `personal/数字花园/quartz-探索树默认展开.md`；改完跑 `npm run check:explorer`。
+10. **探索树默认折叠是本站补丁**：上游 `folderDefaultState: collapsed` 与本地 `explorerExpandDepth` 必须配对使用（改回 `open` 会让层数上限失效）；`folderClickBehavior: link` 让目录标题可进入目录 index（`collapse` 会让 index 只能靠搜索到达），行为与配置表见私有 KB `personal/数字花园/quartz-探索树默认展开.md`；改完跑 `npm run check:explorer`。
 11. **界面字典是生成物**：`quartz/ui-i18n.generated.ts` 由 `npm run gen:ui-dict` 从 `quartz/i18n/locales` + `quartz/ui-i18n/overlay.ts` 生成，手改会被 `npm run check` 的 `--check` 抓住。插件自带词表里有、核心表里没有的串写进 `overlay.ts`。机制与排查见私有 KB `personal/数字花园/notes界面双语与站脚.md`。
 12. **页脚只有一处**：`SiteFooter.tsx` 在 frame 里渲染；`@quartz-community/footer` 已从配置摘掉，别再加回来（会重复渲染）。frame 里必须 `const Footer = SiteFooter()` 先实例化，直接把构造函数当组件写会静默不渲染。
 13. **站名与标签**：按 `CONTEXT.md` 的 Notes 术语——站名/页面标题/博客导航大写 `Notes`，标签与域名小写 `notes`；「花园」只作比喻，不作站名、菜单名或标签名。

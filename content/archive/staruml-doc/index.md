@@ -18,7 +18,7 @@ snapshot: 2026-12-24
 
 A06 信息系统分析与设计课程的 StarUML 设计导出文档（HTML 报告）。
 
-- [打开 HTML 归档](https://notes.vasantlong.de5.net/static/archive/staruml-doc/html-docs/index.html)：左侧树状导航，右侧为模型元素页与 9 张 UML 设计图（SVG）。
+- <a href="https://notes.vasantlong.de5.net/static/archive/staruml-doc/html-docs/index.html" data-router-ignore>打开 HTML 归档</a>：左侧树状导航，右侧为模型元素页与 9 张 UML 设计图（SVG）。
 
 ## 说明
 

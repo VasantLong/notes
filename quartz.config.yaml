@@ -135,11 +135,12 @@ plugins:
   - source: "@quartz-community/explorer"
     enabled: true
     options:
-      # 默认折叠 + 点目录名就是展开/收起：上游按文件夹自身决定默认态（叶子根目录显示成
-      # 「党团」），深度由本站补丁的 explorerExpandDepth 控制（见 componentResources.ts）。
-      # folderDefaultState 必须是 collapsed，否则上游会把所有层都默认展开，补丁的层数上限失效。
+      # 默认折叠；目录标题点击进入该目录 index（link），左侧三角图标负责展开/收起。
+      # 上游按文件夹自身决定默认态（叶子根目录显示成「党团」），深度由本站补丁的
+      # explorerExpandDepth 控制（见 componentResources.ts）。folderDefaultState 必须是
+      # collapsed，否则上游会把所有层都默认展开，补丁的层数上限失效。
       folderDefaultState: collapsed
-      folderClickBehavior: collapse
+      folderClickBehavior: link
     layout:
       position: left
       priority: 50

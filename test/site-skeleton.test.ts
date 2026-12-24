@@ -28,6 +28,11 @@ describe("站点骨架：配置契约", () => {
     assert.equal(c.analytics, null)
     assert.equal(c.enableSPA, true)
     assert.equal(c.enablePopovers, true)
+    const explorer = config.plugins.find(
+      (p: { source: string }) => p.source === "@quartz-community/explorer",
+    )
+    assert.ok(explorer, "探索树插件必须在配置里")
+    assert.equal(explorer.options?.folderClickBehavior, "link")
     assert.equal(c.publishAssets, "referenced")
     assert.equal(c.links.markdownLinkResolution, "shortest")
     assert.equal(c.links.disableBrokenWikilinks, true)
@@ -155,6 +160,12 @@ describe("站点骨架：构建产物", () => {
     assert.ok(html[1].includes(`<title>${title}</title>`), "页面标题应来自 frontmatter")
   })
 
+  test("探索树目录标题可导航（folderClickBehavior=link）", async () => {
+    const html = artifacts.get("这座花园是什么.html")
+    assert.ok(html, "缺条目 HTML")
+    assert.match(html!, /class="[^"]*explorer[^"]*"[^>]*data-behavior="link"/)
+  })
+
   test("locale zh-CN 落到 html lang 与界面文案", async () => {
     const html = artifacts.get("这座花园是什么.html")
     assert.ok(html, "缺条目 HTML")
@@ -217,6 +228,19 @@ describe("站点骨架：构建产物", () => {
         "https://notes.vasantlong.de5.net/static/archive/staruml-doc/html-docs/index.html",
       ),
       "归档入口页应链接到静态快照",
+    )
+    assert.match(
+      entry!,
+      /<a\b[^>]*href="https:\/\/notes\.vasantlong\.de5\.net\/static\/archive\/staruml-doc\/html-docs\/index\.html"[^>]*data-router-ignore/,
+      "静态归档链接必须绕过 SPA 路由（data-router-ignore），否则 frameset 相对路径会按旧页面解析成 404",
+    )
+    const spaScripts = [...artifacts].filter(
+      ([name, text]) => name.endsWith(".js") && text.includes("routerIgnore"),
+    )
+    assert.ok(spaScripts.length > 0, "产物里应包含 SPA 路由脚本")
+    assert.ok(
+      spaScripts.some(([, text]) => text.includes('startsWith("/static/")')),
+      "SPA 路由必须跳过 /static/ 下的静态文件",
     )
     const snapshot = artifacts.get("static/archive/staruml-doc/html-docs/index.html")
     assert.ok(snapshot, "缺静态归档原文")
