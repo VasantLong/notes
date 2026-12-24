@@ -107,7 +107,7 @@ export function externalResourceUrls(
     while ((m = re.exec(text)) !== null) urls.push(m[1])
   }
 
-  return urls.filter((u) => {
+  const matched = urls.filter((u) => {
     if (!/^(https?:)?\/\//i.test(u)) return false
     const host = u
       .replace(/^(https?:)?\/\//i, "")
@@ -116,6 +116,7 @@ export function externalResourceUrls(
     if (ownHost && host === ownHost) return false
     return !NON_FETCH_HOSTS.has(host)
   })
+  return [...new Set(matched)]
 }
 
 /** 站点自己的域名：从 `quartz.config.yaml` 的 `baseUrl` 读，测试里不硬编码域名。 */

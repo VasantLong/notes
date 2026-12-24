@@ -23,7 +23,7 @@ _Avoid_: 文章, 条目
 _Avoid_: 卡片, note, 小文章
 
 **归档 (Archive)**:
-`content/archive/<name>/` 下已冻结的历史文档快照：来自归档的外部仓库（如 dev-docs），只补四字段与归档提示，正文保持原样、不再更新，不承诺时效。同属可浏览页面但不按「条目」组织，也不作为现行知识引用；索引页是 `<name>/index.md`。
+`content/archive/<name>/` 下已冻结的历史文档快照：来自归档的外部仓库（如 dev-docs），正文保持原样、不再更新，不承诺时效。页面满足条目契约四字段，另带 `archive: true`、`source`（原仓 URL）、`snapshot`（快照日期），标签含 `archive` 与仓库名；不按「条目」组织，也不作为现行知识引用；索引页是 `<name>/index.md`。
 _Avoid_: 词条, 旧条目
 
 **花园库 (Garden Vault)**:
