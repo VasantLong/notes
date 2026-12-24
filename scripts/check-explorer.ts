@@ -7,7 +7,9 @@
  *      各构建一次到临时目录（finally 里还原配置）；
  *   2. 起本地静态服务 + headless Chrome，清 CDP 存储 / 禁用缓存 / 把页面拉到前台；
  *   3. 断言首页与任一深层页的 `.folder-outer.open` 集合：
- *      目录深度 < 上限的默认展开；上限外的只有当前页面路径上的祖先目录（上游自动展开）是 open。
+ *      目录深度 < 上限的默认展开；上限外的只有当前页面路径上的祖先目录（上游自动展开）是 open；
+ *   4. depth=0 构建上再跑静态归档浏览器检查：点击 /archive/staruml-doc/ 的快照链接应整页导航到
+ *      /static/archive/staruml-doc/html-docs/index.html（不被 SPA 劫持），frame 请求全 200。
  *
  * 无 Chrome/Chromium 时打印 SKIP 并以 0 退出（CI 里不会红）。
  *
@@ -54,6 +56,7 @@ const findChrome = async (): Promise<string | null> => {
 type FolderState = { path: string; depth: number; open: boolean }
 type PageState = { pathname: string; folders: FolderState[] }
 type Pending = { resolve: (value: unknown) => void; reject: (error: Error) => void }
+type CdpEvent = { method: string; params?: unknown; sessionId?: string }
 
 class Cdp {
   private ws: WebSocket
@@ -75,13 +78,35 @@ class Cdp {
     })
   }
 
+  private listeners = new Map<string, ((msg: CdpEvent) => void)[]>()
+
+  on(method: string, handler: (msg: CdpEvent) => void): () => void {
+    const list = this.listeners.get(method) ?? []
+    list.push(handler)
+    this.listeners.set(method, list)
+    return () => {
+      this.listeners.set(
+        method,
+        (this.listeners.get(method) ?? []).filter((item) => item !== handler),
+      )
+    }
+  }
+
   private onMessage(raw: string) {
     const msg = JSON.parse(raw) as {
       id?: number
+      method?: string
+      params?: unknown
+      sessionId?: string
       result?: unknown
       error?: { message?: string }
     }
-    if (msg.id === undefined) return
+    if (msg.id === undefined) {
+      if (msg.method) {
+        for (const handler of this.listeners.get(msg.method) ?? []) handler(msg as CdpEvent)
+      }
+      return
+    }
     const pending = this.pending.get(msg.id)
     if (!pending) return
     this.pending.delete(msg.id)
@@ -272,6 +297,149 @@ const readPageState = (cdp: Cdp, sessionId: string): Promise<PageState> =>
     })()`,
   )
 
+type NetworkResponse = { url: string; status: number }
+
+/**
+ * 静态归档 SPA 路由浏览器检查：
+ *   - 从 /archive/staruml-doc/ 点击归档快照链接（带 data-router-ignore）；
+ *   - 断言整页导航到 /static/archive/staruml-doc/html-docs/index.html（而不是被 SPA 劫持改 body）；
+ *   - 断言 frameset 的 frame 全部落在 /static/archive/staruml-doc/html-docs/ 下且无 4xx/5xx。
+ * 生产页的链接是绝对 URL，本地检查把 href 的 origin 换成本地服务，路径与属性保持原样。
+ */
+const checkArchiveRouting = async (
+  cdp: Cdp,
+  sessionId: string,
+  origin: string,
+): Promise<string[]> => {
+  const failures: string[] = []
+  const wantPath = "/static/archive/staruml-doc/html-docs/index.html"
+  const archiveResponses: NetworkResponse[] = []
+  const unsubscribe = cdp.on("Network.responseReceived", (event) => {
+    const params = event.params as { response?: { url?: string; status?: number } } | undefined
+    const url = params?.response?.url
+    const status = params?.response?.status
+    if (!url || typeof status !== "number") return
+    if (url.includes("/static/archive/staruml-doc/")) {
+      archiveResponses.push({ url, status })
+    }
+  })
+  try {
+    await cdp.send("Page.navigate", { url: origin + "/archive/staruml-doc/" }, sessionId)
+    const readyDeadline = Date.now() + 15000
+    let clicked: { found: boolean; routerIgnore?: boolean; href?: string } = { found: false }
+    while (Date.now() < readyDeadline) {
+      await sleep(150)
+      clicked = await evaluate<{ found: boolean; routerIgnore?: boolean; href?: string }>(
+        cdp,
+        sessionId,
+        `(() => {
+          const want = ${JSON.stringify(wantPath)}
+          if (document.readyState !== "complete") return { found: false }
+          const anchors = Array.from(document.querySelectorAll("a"))
+          const target = anchors.find((el) => {
+            try { return new URL(el.getAttribute("href") || el.href, location.href).pathname === want } catch { return false }
+          })
+          if (!target) return { found: false }
+          const result = {
+            found: true,
+            routerIgnore: "routerIgnore" in target.dataset,
+            href: target.href,
+          }
+          const local = new URL(target.getAttribute("href") || target.href, location.href)
+          local.protocol = location.protocol
+          local.host = location.host
+          target.href = local.toString()
+          target.click()
+          return result
+        })()`,
+      )
+      if (clicked.found) break
+    }
+    if (!clicked.found) {
+      failures.push("归档检查: /archive/staruml-doc/ 页面找不到快照链接")
+      return failures
+    }
+    if (!clicked.routerIgnore) {
+      failures.push("归档检查: 快照链接缺少 data-router-ignore（SPA 会劫持整页导航）")
+    }
+    const navDeadline = Date.now() + 15000
+    let pathname = ""
+    while (Date.now() < navDeadline) {
+      await sleep(150)
+      const status = await evaluate<{ pathname: string; ready: string }>(
+        cdp,
+        sessionId,
+        `({ pathname: location.pathname, ready: document.readyState })`,
+      )
+      pathname = status.pathname
+      if (pathname === wantPath && status.ready === "complete") break
+    }
+    if (pathname !== wantPath) {
+      failures.push(
+        `归档检查: 点击快照链接后 pathname=${JSON.stringify(pathname)}，期望 ${JSON.stringify(wantPath)}（疑似被 SPA 劫持）`,
+      )
+    }
+    // 等 frameset 子帧与子资源请求完成
+    const frameDeadline = Date.now() + 10000
+    while (Date.now() < frameDeadline) {
+      await sleep(200)
+      const frameCount = await evaluate<number>(
+        cdp,
+        sessionId,
+        `document.querySelectorAll("frame, iframe").length`,
+      )
+      const allLoaded = await evaluate<boolean>(
+        cdp,
+        sessionId,
+        `Array.from(document.querySelectorAll("frame, iframe")).every((el) => {
+          try {
+            const doc = el.contentDocument
+            const base = el.contentWindow?.location?.href || ""
+            return Boolean(doc) && doc.readyState === "complete" && base !== "about:blank"
+          } catch { return false }
+        })`,
+      )
+      if (frameCount > 0 && allLoaded) break
+    }
+    const frames = await evaluate<string[]>(
+      cdp,
+      sessionId,
+      `Array.from(document.querySelectorAll("frame, iframe")).map((el) => {
+        try { return el.contentWindow?.location?.href || new URL(el.getAttribute("src") || "", location.href).toString() }
+        catch { return new URL(el.getAttribute("src") || "", location.href).toString() }
+      })`,
+    )
+    const archiveRoot = origin + "/static/archive/staruml-doc/html-docs/"
+    if (frames.length === 0) {
+      failures.push("归档检查: 快照页面没有任何 frame/iframe（frameset 结构可能被破坏）")
+    }
+    for (const frame of frames) {
+      if (!frame.startsWith(archiveRoot)) {
+        failures.push(`归档检查: frame ${frame} 不在 ${archiveRoot} 下`)
+      }
+    }
+    await sleep(300)
+    const badResponses = archiveResponses.filter((item) => item.status >= 400)
+    if (badResponses.length > 0) {
+      for (const item of badResponses) {
+        failures.push(`归档检查: ${item.url} -> HTTP ${item.status}`)
+      }
+    }
+    const okArchive = archiveResponses.filter((item) => item.status === 200)
+    if (okArchive.length === 0) {
+      failures.push("归档检查: 未观察到任何 /static/archive/staruml-doc/ 的 200 响应")
+    }
+    if (failures.length === 0) {
+      process.stdout.write(
+        `  archive click pathname=[${pathname}] frames=[${frames.length}] archive200=[${okArchive.length}]\n`,
+      )
+    }
+    return failures
+  } finally {
+    unsubscribe()
+  }
+}
+
 const checkDepth = async (
   chromeBin: string,
   depthLimit: number,
@@ -367,6 +535,9 @@ const checkDepth = async (
       const openPaths = state.folders.filter((folder) => folder.open).map((folder) => folder.path)
       process.stdout.write(`  depth=${depthLimit} ${targetPath} open=[${openPaths.join(", ")}]\n`)
     }
+    if (depthLimit === 0) {
+      failures.push(...(await checkArchiveRouting(cdp, sessionId, origin)))
+    }
     if (failures.length > 0) {
       for (const failure of failures) process.stdout.write(`  ✗ ${failure}\n`)
       throw new Error(`explorerExpandDepth=${depthLimit} 断言失败（${failures.length} 条）`)
@@ -415,7 +586,7 @@ const main = async () => {
       process.stdout.write(`检查 explorerExpandDepth=${depth}\n`)
       await checkDepth(chromeBin, depth, outDir, tempRoot)
     }
-    process.stdout.write("✓ 探索树默认展开层数浏览器检查通过\n")
+    process.stdout.write("✓ 探索树默认展开层数 + 静态归档路由浏览器检查通过\n")
     return 0
   } catch (error) {
     tempLeft = true

@@ -33,7 +33,7 @@
 ```bash
 npm run check:entries   # 条目四字段闸门，非 0 退出 = CI 会红
 npm test                # 全部产物级测试（串行，见下）
-npm run check:explorer  # 探索树默认展开浏览器冒烟（可选；无 Chrome 时 SKIP）
+npm run check:explorer  # 探索树默认展开 + 静态归档路由浏览器冒烟（可选；无 Chrome 时 SKIP）
 npm run test:docs       # 只跑文档校验（docs-links + readme-bilingual），改文档先跑这个
 npm run check           # tsc（quartz + scripts/test）+ prettier --check + 界面字典漂移校验
 npm run gen:ui-dict     # 重生成 quartz/ui-i18n.generated.ts（改了 locales 或 overlay 后）
@@ -60,6 +60,7 @@ npx quartz build --serve  # 本地预览 :8080（被占用时加 --port 8088 --w
 13. **站名与标签**：按 `CONTEXT.md` 的 Notes 术语——站名/页面标题/博客导航大写 `Notes`，标签与域名小写 `notes`；「花园」只作比喻，不作站名、菜单名或标签名。
 14. **`static/contentIndex.json` 有 10 分钟缓存**：部署后导航（探索/图谱/搜索）可能仍是旧的，先硬刷新再判断是不是构建问题；原因见 `DEGRADATIONS.md`。
 15. **`content/kb/` 是私有 KB 的白名单导出快照（生成物）**：只通过 `scripts/import-kb.ts` 更新，不手改 `content/kb/` 下的文件；白名单在 `scripts/kb-allowlist.json`，按 `repo` 导出到 `content/kb/<repo>/`，私密脱敏配置不进公开仓。notes 可作为公开仓库的外置文档；公开 GitHub URL 可直接用，公开 GitHub 仓的本机路径在私密配置 `githubRepos` 登记后自动转 GitHub URL，其他本机绝对路径要归一化。流程、脱敏规则与退出码见私有 KB `personal/数字花园/kb公开导出与脱敏闸门.md`。
+16. **线上交互问题须 browser-harness 实测**：`curl` 200 不能证明页面正常（SPA 劫持照样 200）；路由/点击类故障要用 browser-harness 真实点击复现，并断言最终 `location.pathname` 与子资源状态。`npm run check:explorer` 已含 /archive/staruml-doc/ 快照链接点击检查（不被 SPA 劫持、frame 全 200）。
 
 ## 提交
 
