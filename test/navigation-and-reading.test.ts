@@ -60,6 +60,22 @@ description: 文件名含空格。
 date: 2026-11-16`,
       "见 [[深层条目]]。",
     ),
+    "课件.md": entry(
+      `publish: true
+title: 课件
+description: 含逐页页码标题的课件。
+date: 2026-11-16`,
+      `## 本章大纲
+
+- 一、概述
+
+## page 1
+
+### 电子商务概述
+
+正文。
+`,
+    ),
   }
   for (const [rel, body] of Object.entries(files)) {
     const abs = path.join(vault, rel)
@@ -308,6 +324,37 @@ describe("导航与阅读面：组件生成的站内链接", () => {
     const cfg = JSON.parse(rawCfg!.replaceAll("&quot;", '"').replaceAll("&amp;", "&"))
     assert.equal(cfg.depth, 2, "局部图谱默认深度应是 2 层邻居，而不是 1 层")
     assert.match(html, /class="global-graph-icon"/, "缺全局图谱的打开按钮")
+  })
+
+  test("课件页右侧目录隐藏逐页 page 条目与页内小节，只保留篇章结构", async () => {
+    const html = artifacts.get("课件.html") ?? ""
+    assert.ok(html, "缺产物页 课件.html")
+    const tocHrefs = anchors(html)
+      .filter((link) => link.href.startsWith("#") && link.href.length > 1)
+      .map((link) => link.href)
+    for (const expected of ["#本章大纲", "#page-1", "#电子商务概述"]) {
+      assert.ok(
+        tocHrefs.includes(expected),
+        `目录应保留 ${expected} 锚点，实际：${tocHrefs.join("、")}`,
+      )
+    }
+    // Sass 会转义 `#`、去引号并压掉子选择器空格，归一化后再问规则。
+    const norm = (s: string) =>
+      s
+        .replaceAll("\\#", "#")
+        .replaceAll('"', "")
+        .replaceAll(":has(>a", ":has(> a")
+        .replace(/\s+/g, "")
+    const css = norm(pageStyles("课件.html", html))
+    const pageScope = '.toc:has(.toc-content a[href^="#page-"])'
+    const assertHidden = (selector: string) => {
+      const at = css.indexOf(norm(selector))
+      assert.ok(at >= 0, `样式表缺选择器 ${selector}`)
+      const block = css.slice(at, css.indexOf("}", at))
+      assert.ok(block.includes("display:none"), `${selector} 应为 display:none`)
+    }
+    assertHidden(`${pageScope} .toc-content li.depth-1:has(> a[href^="#page-"])`)
+    assertHidden(`${pageScope} .toc-content li.depth-2`)
   })
 
   test("产物里不存在任何第三方域名请求", async () => {

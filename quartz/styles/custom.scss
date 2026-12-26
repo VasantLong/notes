@@ -1,3 +1,14 @@
 @use "./variables.scss" as *;
 
 // put your custom CSS here!
+
+// 课件归档：右侧目录只保留篇章结构（本章大纲），隐藏逐页 page 标题与页内小节；
+// 正文标题与 wikilink 锚点不受影响，跳转照常工作。
+.toc:has(.toc-content a[href^="#page-"]) .toc-content li.depth-1:has(> a[href^="#page-"]),
+.toc:has(.toc-content a[href^="#page-"]) .toc-content li.depth-2,
+.toc:has(.toc-content a[href^="#page-"]) .toc-content li.depth-3,
+.toc:has(.toc-content a[href^="#page-"]) .toc-content li.depth-4,
+.toc:has(.toc-content a[href^="#page-"]) .toc-content li.depth-5,
+.toc:has(.toc-content a[href^="#page-"]) .toc-content li.depth-6 {
+  display: none;
+}
