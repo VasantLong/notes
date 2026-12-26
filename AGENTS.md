@@ -40,7 +40,7 @@ npm run gen:ui-dict     # 重生成 quartz/ui-i18n.generated.ts（改了 locales
 npx tsx scripts/promote.ts --from <vault 目录> --to content/<主题> [--tag 标签]   # 批量晋升
 npx tsx scripts/import-kb.ts --kb ~/projects/pi-sync/knowledge-base [--redactions <私有配置>] [--check]  # KB 白名单导出；省略 --redactions 时自动读 KB 父目录 .notes-kb-redactions.json（细则见私有 KB personal/数字花园/kb公开导出与脱敏闸门.md）
 npx quartz build        # 只构建到 public/
-npx quartz build --serve  # 本地预览 :8080（被占用时加 --port 8088 --wsPort 3002）
+npx quartz build --serve  # 本地预览 :8080（起前先 ss -ltnp 查已有 serve 可复用；被占用时加 --port 8088 --wsPort 3002，仍占用则另选空闲端口）
 ```
 
 ## 硬规则

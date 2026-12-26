@@ -12,7 +12,14 @@ import {
   thirdPartyRequests,
   tmpDir,
 } from "./helpers/build"
-import { anchors, isEncoded, plainText, resolveHref, withoutAnchor } from "./helpers/html"
+import {
+  anchors,
+  cssRuleBody,
+  isEncoded,
+  plainText,
+  resolveHref,
+  withoutAnchor,
+} from "./helpers/html"
 
 const fixtureRoot = path.join(tmpDir, "navigation-and-reading")
 const vault = path.join(fixtureRoot, "content")
@@ -338,19 +345,11 @@ describe("导航与阅读面：组件生成的站内链接", () => {
         `目录应保留 ${expected} 锚点，实际：${tocHrefs.join("、")}`,
       )
     }
-    // Sass 会转义 `#`、去引号并压掉子选择器空格，归一化后再问规则。
-    const norm = (s: string) =>
-      s
-        .replaceAll("\\#", "#")
-        .replaceAll('"', "")
-        .replaceAll(":has(>a", ":has(> a")
-        .replace(/\s+/g, "")
-    const css = norm(pageStyles("课件.html", html))
+    const css = pageStyles("课件.html", html)
     const pageScope = '.toc:has(.toc-content a[href^="#page-"])'
     const assertHidden = (selector: string) => {
-      const at = css.indexOf(norm(selector))
-      assert.ok(at >= 0, `样式表缺选择器 ${selector}`)
-      const block = css.slice(at, css.indexOf("}", at))
+      const block = cssRuleBody(css, selector)
+      assert.ok(block !== undefined, `未找到 ${selector} 的规则`)
       assert.ok(block.includes("display:none"), `${selector} 应为 display:none`)
     }
     assertHidden(`${pageScope} .toc-content li.depth-1:has(> a[href^="#page-"])`)
