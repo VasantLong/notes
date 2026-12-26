@@ -42,6 +42,30 @@ describe("KB 脱敏校验器（纯函数）", () => {
     assert.deepEqual(rules("-----BEGIN OPENSSH PRIVATE KEY-----"), ["private-key"])
   })
 
+  test("home 路径要求路径边界，不误伤普通相对路径段", () => {
+    for (const text of [
+      "control_center/recents/home/back",
+      "control_center/Users/back",
+      "recents/home/alice",
+      "./home/alice",
+      "https://example.com/home/alice",
+      "文档提到 users/home/notes",
+      "prefixC:\\Users\\alice",
+    ]) {
+      assert.deepEqual(rules(text), [], text)
+    }
+    for (const text of [
+      "/home/alice",
+      "C:\\Users\\alice",
+      "路径 /home/alice/notes",
+      "路径 /Users/alice/notes",
+      "C:\\Users\\alice\\notes",
+      "见（/home/alice）",
+    ]) {
+      assert.deepEqual(rules(text), ["home-path"], text)
+    }
+  })
+
   test("禁用词按字面命中（由私密配置提供）", () => {
     const violations = scanKbText("这台机器叫 InternalBox。", { forbid: ["internalbox"] })
     assert.equal(violations.length, 1)

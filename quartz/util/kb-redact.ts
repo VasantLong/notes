@@ -56,7 +56,9 @@ const SECRET_TOKEN_RE =
 const PRIVATE_KEY_RE = /-----BEGIN [A-Z ]*PRIVATE KEY-----/g
 const TAILNET_HOST_RE = /\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.ts\.net\b/gi
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g
-const HOME_PATH_RE = /(?:\/(?:home|Users)\/[A-Za-z0-9._-]+|\b[A-Za-z]:\\Users\\[A-Za-z0-9._-]+)/g
+// 左侧必须是路径边界，避免把 control_center/recents/home/back、./home/alice 等相对路径误判为家庭目录。
+const HOME_PATH_RE =
+  /(?<![\w.-])(?:\/(?:home|Users)\/[A-Za-z0-9._-]+|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+)/g
 const LOCAL_GITHUB_PATH_RE = /~\/projects\/github\/[^\s`'"<>()\[\]{}|,;:!?，。；：、！？）】》]+/g
 const IPV4_RE = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g
 const REGEX_SPECIALS_RE = /[.*+?^$\{\}()|[\]\\]/g
