@@ -22,14 +22,14 @@ tags:
 
 ## 阶段速查
 
-| #   | 阶段     | 动作                                                             | 判据                       |
-| --- | -------- | ---------------------------------------------------------------- | -------------------------- |
-| 1   | 干净复现 | `git clone` → `npm ci` → `npx quartz plugin install`             | 依赖与插件版本由 lock 锁住 |
-| 2   | 校验     | `npm run check` → `npm run check:entries` → `npm test`           | 全部 0 退出                |
-| 3   | 本地预览 | `npx quartz build --serve`（占用时 `--port 8088 --wsPort 3002`） | localhost:8080 可开        |
-| 4   | 部署     | push `main` 触发 `.github/workflows/deploy.yml`                  | deploy job 执行            |
-| 5   | 回滚     | `git revert <sha>` + push                                        | 流水线重建旧产物           |
-| 6   | 验收     | 见下方外部证据命令                                               | DNS/200/301/证书/404 符合  |
+| #   | 阶段     | 动作                                                                                                                        | 判据                       |
+| --- | -------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| 1   | 干净复现 | `git clone` → `npm ci` → `npx quartz plugin install`                                                                        | 依赖与插件版本由 lock 锁住 |
+| 2   | 校验     | `npm run check` → `npm run check:entries` → `npm test`                                                                      | 全部 0 退出                |
+| 3   | 本地预览 | `npx quartz build --serve`（起前先 `ss -ltnp` 查已有 serve 可复用；占用时 `--port 8088 --wsPort 3002`，仍占用另选空闲端口） | localhost:8080 可开        |
+| 4   | 部署     | push `main` 触发 `.github/workflows/deploy.yml`                                                                             | deploy job 执行            |
+| 5   | 回滚     | `git revert <sha>` + push                                                                                                   | 流水线重建旧产物           |
+| 6   | 验收     | 见下方外部证据命令                                                                                                          | DNS/200/301/证书/404 符合  |
 
 ## 干净 clone
 
@@ -49,7 +49,7 @@ npm run test:docs       # 只跑文档校验（docs-links + readme-bilingual）
 npm test                # 全量产物级测试，串行
 npm run test:quartz     # vendored Quartz 自己的单测（可选，CI 不跑）
 npm run check           # tsc（quartz + scripts/test）+ prettier --check + 界面字典漂移校验
-npx quartz build --serve   # 本地预览 http://localhost:8080
+npx quartz build --serve   # 本地预览 http://localhost:8080（起前 ss -ltnp 查已有 serve；占用时 --port 8088 --wsPort 3002）
 npx quartz build           # 只构建到 public/
 ```
 
