@@ -89,6 +89,36 @@
       "path": "infrastructure/windows-宿主双烤-超能模式与风扇转速-实测-2026-12-21.md",
       "repo": "legion-82wk-stress-tools",
       "tags": ["硬件", "windows"]
+    },
+    {
+      "path": "infrastructure/pptx课件转markdown管线.md",
+      "repo": "pptx2md",
+      "tags": ["PPTX", "OCR"]
+    },
+    {
+      "path": "infrastructure/pptx课件OCR与文档解析选型.md",
+      "repo": "pptx2md",
+      "tags": ["PPTX", "OCR"]
+    },
+    {
+      "path": "infrastructure/pptx课件OCR与文档解析实测对照.md",
+      "repo": "pptx2md",
+      "tags": ["PPTX", "OCR"]
+    },
+    {
+      "path": "infrastructure/pptx课件整页文档解析对照.md",
+      "repo": "pptx2md",
+      "tags": ["PPTX", "OCR"]
+    },
+    {
+      "path": "infrastructure/rapidocr透明底与调色板输入缺陷.md",
+      "repo": "pptx2md",
+      "tags": ["PPTX", "OCR"]
+    },
+    {
+      "path": "infrastructure/windows-ollama-显存与内存调优.md",
+      "repo": "pptx2md",
+      "tags": ["windows", "ollama"]
     }
   ]
 }
