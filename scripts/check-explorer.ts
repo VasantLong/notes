@@ -545,6 +545,21 @@ const checkDepth = async (
   } finally {
     if (cdp) cdp.close()
     chrome.kill("SIGKILL")
+    // 等 Chrome 真正退出再删 profile：立刻 fs.rm 会撞 ENOTEMPTY（进程还在写 Default/）
+    await new Promise<void>((resolve) => {
+      if (chrome.exitCode !== null || chrome.signalCode !== null) {
+        resolve()
+        return
+      }
+      const timer = setTimeout(() => {
+        chrome.kill("SIGKILL")
+        resolve()
+      }, 5000)
+      chrome.once("exit", () => {
+        clearTimeout(timer)
+        resolve()
+      })
+    })
     await server.close()
   }
 }
@@ -595,7 +610,9 @@ const main = async () => {
     return 1
   } finally {
     await fs.writeFile(CONFIG_PATH, originalConfig, "utf8")
-    if (!tempLeft) await fs.rm(tempRoot, { recursive: true, force: true })
+    if (!tempLeft) {
+      await fs.rm(tempRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+    }
   }
 }
 
