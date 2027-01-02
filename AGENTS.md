@@ -33,7 +33,7 @@
 ```bash
 npm run check:entries   # 条目四字段闸门，非 0 退出 = CI 会红
 npm test                # 全部产物级测试（串行，见下）
-npm run check:explorer  # 探索树默认展开 + 静态归档路由浏览器冒烟（可选；无 Chrome 时 SKIP）
+npm run check:explorer  # 探索树默认展开 + 静态归档路由浏览器冒烟（改 explorer / archive 路由时必跑；无 Chrome 时 SKIP）
 npm run test:docs       # 只跑文档校验（docs-links + readme-bilingual），改文档先跑这个
 npm run check           # tsc（quartz + scripts/test）+ prettier --check + 界面字典漂移校验
 npm run gen:ui-dict     # 重生成 quartz/ui-i18n.generated.ts（改了 locales 或 overlay 后）
